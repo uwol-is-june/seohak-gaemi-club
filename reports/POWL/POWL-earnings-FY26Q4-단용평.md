@@ -300,9 +300,9 @@ POWL은 이번 분기에 **일을 옳게 했다** — 마진, 현금, 납기, �
 - 주가 −26% 하락의 직접 원인
 
 <!-- confidence-summary
-high: 55
-medium: 26
+high: 64
+medium: 19
 low: 0
-gap: 13
+gap: 12
 verdict: 높음
 -->
