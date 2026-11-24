@@ -1,6 +1,6 @@
 # Teck Resources (TECK) — 투자 논제
 
-<!-- meta sector: Materials -->
+<!-- meta sector: Copper -->
 
 **작성 스킬**: `/thesis-tracker` · **작성일: 2026-09-23** (TASK-118)
 **판정**: 🔴 **논제를 수립하지 않는다 — 이 종목은 본 프레임워크의 평가 대상이 아니다**
