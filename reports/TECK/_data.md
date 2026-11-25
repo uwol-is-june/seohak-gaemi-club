@@ -1,7 +1,7 @@
 ### TECK RESOURCES LTD (TECK) — SEC XBRL 연간 재무
 
 - CIK: 0000886986 · 출처: SEC EDGAR XBRL companyfacts (원본 1차)
-- 택소노미: ifrs-full · 보고통화: **CAD** · 추출 시각: 2026-10-02T01:31:45.980378+00:00
+- 택소노미: ifrs-full · 보고통화: **CAD** · 추출 시각: 2026-11-10T07:49:06.259687+00:00
 - ⚠️ **보고통화가 CAD 이다 — USD 아님.** 달러 환산 없이 그대로 표기했다. USD 비교가 필요하면 환율을 명시해 별도 환산할 것(임의 환산 금지).
 
 | 항목 | FY2016 | FY2017 | FY2018 | FY2019 | FY2020 | FY2021 | FY2022 | FY2023 | FY2024 | FY2025 |
@@ -20,6 +20,9 @@
 | 자기자본 | 18.01B CAD | 19.85B CAD | 22.88B CAD | 21.30B CAD | 20.04B CAD | 23.00B CAD | 25.47B CAD | 26.99B CAD | 26.08B CAD | 25.10B CAD |
 | 현금성자산 | 1.41B CAD | 952.0M CAD | 1.73B CAD | 1.03B CAD | 450.0M CAD | 1.43B CAD | 1.88B CAD | 744.0M CAD | 7.59B CAD | 5.01B CAD |
 | 장기부채 | 8.24B CAD | 6.31B CAD | 5.18B CAD | 4.13B CAD | 6.14B CAD | 7.16B CAD | 6.55B CAD | 6.02B CAD | 4.11B CAD | 3.50B CAD |
+| 이자비용 | 354.0M CAD | 229.0M CAD | 252.0M CAD | 266.0M CAD | 278.0M CAD | 190.0M CAD | 203.0M CAD | 160.0M CAD | 953.0M CAD | 912.0M CAD |
+| 세전이익 | 1.63B CAD | 3.91B CAD | 4.51B CAD | -468.0M CAD | -1.14B CAD | 4.53B CAD | 5.61B CAD | 3.92B CAD | 1.89B CAD | 1.66B CAD |
+| 매출원가 | 6.90B CAD | 7.34B CAD | 7.94B CAD | 8.59B CAD | 7.62B CAD | 7.55B CAD | 8.74B CAD | 5.36B CAD | 7.46B CAD | 8.10B CAD |
 | FCF (OCF−CAPEX) | ⬛ | 3.43B CAD | 2.53B CAD | 696.0M CAD | -1.57B CAD | 772.0M CAD | 3.56B CAD | 199.0M CAD | 528.0M CAD | -359.0M CAD |
 | 매출총이익률 | 25.8% | 38.3% | 36.8% | 28.0% | 14.9% | 40.8% | 49.5% | 17.2% | 17.7% | 24.7% |
 | 영업이익률 | 18.5% | 35.9% | 38.1% | -1.3% | -10.2% | 39.0% | 40.3% | 3.4% | -0.1% | 20.9% |

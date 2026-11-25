@@ -27,6 +27,14 @@ append-only · 시점가는 도구 실측(모델 기억값 금지) · 받든 안
 
     # 사용자 수락/거절 (실제 매수 여부와 별개 — 매수는 기존 매매 로그로)
     python3 tools/lab_record.py --decide LAB-20261002-AOS-pick accepted
+
+    # 이미 끝난 콜에 붙은 repeat 점검 · 소급 기록 (2026-11-24)
+    python3 tools/lab_record.py --audit-repeats
+    python3 tools/lab_record.py --backfill LAB-20261123-ACN-repeat
+
+🔴 30일 안 재선정은 repeat 로만 남지만, **이전 콜이 이미 끝났으면(목표 도달·−15% 철회·후보 이탈)
+   새 콜이다**(LAB-SPEC 4절). 끝난 콜에 repeat 를 붙이면 재선정 판단이 채점에서 사라진다
+   (2026-11-23 ACN: 11-19 철회 뒤 $221 재추천이 기록상 사라졌다).
 """
 from __future__ import annotations
 
@@ -74,6 +82,71 @@ def parse_reject(raw: str) -> dict:
             '  "티커 | 탈락 사유 | 증거 URL" 이어야 합니다. 증거 없는 탈락은 기록하지 않습니다(LAB-SPEC 6절).'
         )
     return {"ticker": parts[0].upper(), "reason": parts[1], "evidence": " | ".join(parts[2:])}
+
+
+def call_ended(prev: dict, run_date: date, closes: list[tuple[str, float]],
+               screens: list[dict]) -> str | None:
+    """prev 콜이 run_date 전에 이미 끝났으면 그 사유, 아니면 None. 채점 규칙은 dashboard/lib/lab.ts 와 같다.
+
+    closes = [(YYYY-MM-DD, 종가)] · screens = [{runDate, candidates}].
+    run_date 당일 종가는 보지 않는다 — 스크리닝 시점가가 직전 종가라 그날 판단은 그 전까지만 안다.
+    """
+    start, end = prev["date"], run_date.isoformat()
+    dropout = next((s["runDate"] for s in sorted(screens, key=lambda s: s["runDate"])
+                    if start < s["runDate"] < end and prev["ticker"] not in s.get("candidates", [])), None)
+    for d, c in sorted(closes):
+        if d <= start or d >= end or (dropout and d > dropout):
+            continue
+        if c >= prev["target"]:
+            return f"목표 도달 {d} 종가 ${c:.2f}"
+        if c <= prev["stopLoss"]:
+            return f"철회(−15%) {d} 종가 ${c:.2f} ≤ 철회선 ${prev['stopLoss']:.2f}"
+    return f"철회(후보 이탈) {dropout}" if dropout else None
+
+
+def daily_closes(ticker: str) -> list[tuple[str, float]]:
+    """Yahoo 일봉 종가 1년치. 실패하면 예외."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import fetch_financials as ff
+    from zoneinfo import ZoneInfo
+    sym = ticker.replace(".", "-")
+    data = ff.http_get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=1y&interval=1d",
+                            user_agent=ff.BROWSER_UA, timeout=30)
+    res = data["chart"]["result"][0]
+    tz = ZoneInfo(res["meta"].get("exchangeTimezoneName") or "America/New_York")
+    return [(datetime.fromtimestamp(ts, tz=tz).date().isoformat(), float(c))
+            for ts, c in zip(res["timestamp"], res["indicators"]["quote"][0]["close"]) if c is not None]
+
+
+def screen_marks() -> list[dict]:
+    """data/_lab/screen-*.json 의 {runDate, candidates} 만."""
+    out = []
+    for f in sorted((REPO_ROOT / "data" / "_lab").glob("screen-*.json")):
+        try:
+            blob = json.loads(f.read_text(encoding="utf-8"))
+            out.append({"runDate": blob["runDate"], "candidates": blob.get("candidates", [])})
+        except (json.JSONDecodeError, KeyError):
+            continue
+    return out
+
+
+def live_ended_fn():
+    """실데이터로 call_ended 를 부르는 함수. 종가 조회가 실패하면 경고만 하고 '살아 있음'으로 본다
+    (주간 자동 실행을 막지 않는다 — 나중에 --audit-repeats 로 잡는다)."""
+    marks = screen_marks()
+    cache: dict[str, list[tuple[str, float]]] = {}
+
+    def fn(prev: dict, run_date: date) -> str | None:
+        t = prev["ticker"]
+        if t not in cache:
+            try:
+                cache[t] = daily_closes(t)
+            except Exception as e:  # noqa: BLE001
+                print(f"⚠️ {t} 종가 조회 실패({type(e).__name__}: {e}) — 이전 콜 종료 여부를 확인하지 못했습니다. "
+                      "나중에 --audit-repeats 로 점검하세요.", file=sys.stderr)
+                cache[t] = []
+        return call_ended(prev, run_date, cache[t], marks)
+    return fn
 
 
 def recent_pick(rows: list[dict], skill: str, ticker: str, on: date) -> dict | None:
@@ -124,8 +197,20 @@ def _call_row(screen: dict, ticker: str, skill: str, report: str | None,
 
 
 def build_rows(screen: dict, pick: str | None, none: bool, rejects: list[dict],
-               report: str | None, existing: list[dict], now: str) -> list[dict]:
-    """이번 실행의 기록 줄들(픽 + 대조군, 또는 없음). 규칙 위반이면 ValueError."""
+               report: str | None, existing: list[dict], now: str,
+               ended_fn=None) -> list[dict]:
+    """이번 실행의 기록 줄들(픽 + 대조군, 또는 없음). 규칙 위반이면 ValueError.
+
+    ended_fn(prev, run_date) → 이전 콜이 끝났으면 사유. 끝난 콜에는 repeat 를 붙이지 않고 새 콜을 쓴다.
+    """
+    def live_prev(skill: str, ticker: str) -> tuple[dict | None, str | None]:
+        prev = recent_pick(existing, skill, ticker, run_date)
+        if prev and ended_fn:
+            why = ended_fn(prev, run_date)
+            if why:
+                return None, f"{prev['id']} — {why}"
+        return prev, None
+
     cands: list[str] = screen["candidates"]
     run_date = date.fromisoformat(screen["runDate"])
     if any(r.get("date") == screen["runDate"] and r.get("skill") in ("lab-pick", "lab-none")
@@ -165,14 +250,17 @@ def build_rows(screen: dict, pick: str | None, none: bool, rejects: list[dict],
     rows: list[dict] = []
     ordered_rej = [rej_by[t] for t in cands if t in rej_by]
     if pick:
-        prev = recent_pick(existing, "lab-pick", pick, run_date)
+        prev, ended = live_prev("lab-pick", pick)
         if prev:
             rows.append({"id": f"LAB-{screen['runDate'].replace('-', '')}-{pick}-repeat", "kind": "repeat",
                          "skill": "lab-pick", "ruleVersion": screen["ruleVersion"], "date": screen["runDate"],
                          "ticker": pick, "ref": prev["id"], "rejected": ordered_rej or None,
                          "report": report, "recordedAt": now})
         else:
-            rows.append(_call_row(screen, pick, "lab-pick", report, ordered_rej, now))
+            row = _call_row(screen, pick, "lab-pick", report, ordered_rej, now)
+            if ended:
+                row["prevEnded"] = ended
+            rows.append(row)
     else:
         near = screen.get("nearMiss")
         rows.append({"id": f"LAB-{screen['runDate'].replace('-', '')}-none", "kind": "none",
@@ -183,7 +271,7 @@ def build_rows(screen: dict, pick: str | None, none: bool, rejects: list[dict],
     # 대조군 — 픽이 있든 없든 후보가 있으면 기록한다(순위·검증이 무작위보다 나은지 재는 비교군).
     ctrl = (screen.get("control") or {}).get("ticker")
     if ctrl:
-        prev = recent_pick(existing, "lab-control", ctrl, run_date)
+        prev, ended = live_prev("lab-control", ctrl)
         if prev:
             rows.append({"id": f"LAB-{screen['runDate'].replace('-', '')}-{ctrl}-control-repeat",
                          "kind": "repeat", "skill": "lab-control", "ruleVersion": screen["ruleVersion"],
@@ -191,6 +279,8 @@ def build_rows(screen: dict, pick: str | None, none: bool, rejects: list[dict],
         else:
             row = _call_row(screen, ctrl, "lab-control", None, [], now)
             row["seed"] = screen["control"]["seed"]
+            if ended:
+                row["prevEnded"] = ended
             rows.append(row)
     return [{k: v for k, v in r.items() if v is not None} for r in rows]
 
@@ -230,6 +320,44 @@ def brief(screen: dict, existing: list[dict], n: int = MAX_RANK) -> str:
     return "\n".join(lines)
 
 
+def ended_repeats(existing: list[dict], ended_fn) -> list[tuple[dict, str]]:
+    """이미 끝난 콜을 ref 로 가리키는 repeat 중, 아직 새 콜로 소급되지 않은 것."""
+    by_id = {r.get("id"): r for r in existing}
+    done = {r.get("backfillOf") for r in existing if r.get("backfillOf")}
+    out = []
+    for r in existing:
+        if r.get("kind") != "repeat" or r.get("id") in done:
+            continue
+        prev = by_id.get(r.get("ref"))
+        if not prev:
+            continue
+        why = ended_fn(prev, date.fromisoformat(r["date"]))
+        if why:
+            out.append((r, f"{prev['id']} — {why}"))
+    return out
+
+
+def backfill_row(existing: list[dict], repeat_id: str, ended_fn, now: str) -> dict:
+    """끝난 콜에 붙은 repeat 를 그 실행일의 새 콜로 소급한다. 시점가는 **그 날 스크리닝 값**이다(지금 값 금지)."""
+    rep_row = next((r for r in existing if r.get("id") == repeat_id and r.get("kind") == "repeat"), None)
+    if not rep_row:
+        raise ValueError(f"{repeat_id} 는 기록된 repeat 가 아닙니다.")
+    hit = {r["id"]: why for r, why in ended_repeats(existing, ended_fn)}.get(repeat_id)
+    if not hit:
+        raise ValueError(f"{repeat_id} 의 이전 콜은 그 날 아직 살아 있었거나 이미 소급됐습니다 — repeat 가 맞습니다.")
+    screen_path = REPO_ROOT / "data" / "_lab" / f"screen-{rep_row['date'].replace('-', '')}.json"
+    if not screen_path.exists():
+        raise ValueError(f"{screen_path.relative_to(REPO_ROOT).as_posix()} 가 없어 그 날 시점가를 복원할 수 없습니다.")
+    screen = json.loads(screen_path.read_text(encoding="utf-8"))
+    skill = rep_row["skill"]
+    row = _call_row(screen, rep_row["ticker"], skill, rep_row.get("report"), rep_row.get("rejected") or [], now)
+    if skill == "lab-control" and screen.get("control"):
+        row["seed"] = screen["control"]["seed"]
+    row["prevEnded"] = hit
+    row["backfillOf"] = repeat_id
+    return row
+
+
 def decision_row(existing: list[dict], call_id: str, decision: str, now: str) -> dict:
     if decision not in DECISIONS:
         raise ValueError(f"결정은 {DECISIONS} 중 하나여야 합니다: {decision}")
@@ -257,6 +385,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--report", help="픽 보고서 경로 (reports/lab/lab-pick-YYYYMMDD.md)")
     ap.add_argument("--decide", nargs=2, metavar=("ID", "accepted|declined"), help="사용자 수락/거절 기록")
     ap.add_argument("--brief", action="store_true", help="검증 대상(상위 5위)만 표로 출력 — 기록하지 않는다")
+    ap.add_argument("--audit-repeats", action="store_true", help="이미 끝난 콜에 붙은 repeat 를 찾는다 — 기록하지 않는다")
+    ap.add_argument("--backfill", metavar="REPEAT_ID", help="끝난 콜에 붙은 repeat 를 그 날의 새 콜로 소급 기록")
     args = ap.parse_args(argv)
 
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -269,15 +399,26 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{path.relative_to(REPO_ROOT).as_posix()}\n")
         print(brief(json.loads(path.read_text(encoding="utf-8")), existing))
         return 0
+    if args.audit_repeats:
+        hits = ended_repeats(existing, live_ended_fn())
+        if not hits:
+            print("끝난 콜에 붙은 repeat 없음")
+        for r, why in hits:
+            print(f"{r['id']}  ← {why}")
+            print(f"  소급: python3 tools/lab_record.py --backfill {r['id']}")
+        return 0
     try:
-        if args.decide:
+        if args.backfill:
+            rows = [backfill_row(existing, args.backfill, live_ended_fn(), now)]
+        elif args.decide:
             rows = [decision_row(existing, args.decide[0], args.decide[1], now)]
         else:
             if not args.screen:
                 ap.error("--screen 이 필요합니다.")
             screen = json.loads((REPO_ROOT / args.screen).read_text(encoding="utf-8"))
             rejects = [parse_reject(r) for r in (args.reject or [])]
-            rows = build_rows(screen, args.pick, args.none, rejects, args.report, existing, now)
+            rows = build_rows(screen, args.pick, args.none, rejects, args.report, existing, now,
+                              ended_fn=live_ended_fn())
     except ValueError as e:
         print(f"오류: {e}", file=sys.stderr)
         return 1

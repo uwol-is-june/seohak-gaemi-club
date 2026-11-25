@@ -44,8 +44,12 @@ def week_label(iso: str) -> str:
 
 def build(rows: list[dict]) -> dict:
     calls = {r["id"]: r for r in rows if r.get("kind") == "call"}
+    # 끝난 콜에 잘못 붙었다가 새 콜로 소급된 repeat(lab_record.py --backfill)는 그 새 콜이 대신한다.
+    superseded = {r["backfillOf"] for r in rows if r.get("backfillOf")}
     weeks = []
     for r in rows:
+        if r.get("id") in superseded:
+            continue
         if r.get("kind") == "call" and r.get("skill") == "lab-pick":
             base, repeat = r, False
         elif r.get("kind") == "repeat" and r.get("skill") == "lab-pick":

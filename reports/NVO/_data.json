@@ -4,7 +4,7 @@
   "companyName": "NOVO NORDISK A S",
   "taxonomy": "ifrs-full",
   "currency": "DKK",
-  "generatedAt": "2026-10-07T00:11:25.233376+00:00",
+  "generatedAt": "2026-11-05T01:37:55.880503+00:00",
   "source": {
     "primary": "SEC EDGAR XBRL companyfacts",
     "primaryUrl": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000353278.json",
@@ -23,11 +23,14 @@
     "totalLiabilities": "Liabilities",
     "equity": "Equity",
     "cash": "CashAndCashEquivalents",
-    "longTermDebt": "NoncurrentPortionOfNoncurrentBondsIssued + LongtermBorrowings"
+    "longTermDebt": "NoncurrentPortionOfNoncurrentBondsIssued + LongtermBorrowings",
+    "interestExpense": "FinanceCosts",
+    "pretaxIncome": "ProfitLossBeforeTax",
+    "costOfRevenue": "CostOfSales"
   },
   "freshness": {
     "latestPeriodEnd": "2025-12-31",
-    "monthsOld": 9.2,
+    "monthsOld": 10.2,
     "stale": false
   },
   "annual": {
@@ -46,7 +49,10 @@
         "totalLiabilities": null,
         "equity": 51839000000,
         "cash": 15629000000,
-        "longTermDebt": null
+        "longTermDebt": null,
+        "interestExpense": null,
+        "pretaxIncome": null,
+        "costOfRevenue": null
       },
       "provenance": {
         "equity": {
@@ -88,7 +94,10 @@
         "totalLiabilities": null,
         "equity": 57593000000,
         "cash": 15411000000,
-        "longTermDebt": null
+        "longTermDebt": null,
+        "interestExpense": 3995000000,
+        "pretaxIncome": 48553000000,
+        "costOfRevenue": 20088000000
       },
       "provenance": {
         "revenue": {
@@ -153,6 +162,27 @@
           "filed": "2023-02-01",
           "form": "20-F",
           "periodEnd": "2019-12-31"
+        },
+        "interestExpense": {
+          "tag": "FinanceCosts",
+          "accn": "0001628280-22-001639",
+          "filed": "2022-02-02",
+          "form": "20-F",
+          "periodEnd": "2019-12-31"
+        },
+        "pretaxIncome": {
+          "tag": "ProfitLossBeforeTax",
+          "accn": "0001628280-22-001639",
+          "filed": "2022-02-02",
+          "form": "20-F",
+          "periodEnd": "2019-12-31"
+        },
+        "costOfRevenue": {
+          "tag": "CostOfSales",
+          "accn": "0001628280-22-001639",
+          "filed": "2022-02-02",
+          "form": "20-F",
+          "periodEnd": "2019-12-31"
         }
       },
       "derived": {
@@ -179,7 +209,10 @@
         "totalLiabilities": 81597000000,
         "equity": 63325000000,
         "cash": 12226000000,
-        "longTermDebt": 2897000000
+        "longTermDebt": 2897000000,
+        "interestExpense": 2624000000,
+        "pretaxIncome": 53130000000,
+        "costOfRevenue": 20932000000
       },
       "provenance": {
         "revenue": {
@@ -265,6 +298,27 @@
           "filed": "2022-02-02",
           "form": "20-F",
           "periodEnd": "2020-12-31"
+        },
+        "interestExpense": {
+          "tag": "FinanceCosts",
+          "accn": "0001628280-23-001868",
+          "filed": "2023-02-01",
+          "form": "20-F",
+          "periodEnd": "2020-12-31"
+        },
+        "pretaxIncome": {
+          "tag": "ProfitLossBeforeTax",
+          "accn": "0001628280-23-001868",
+          "filed": "2023-02-01",
+          "form": "20-F",
+          "periodEnd": "2020-12-31"
+        },
+        "costOfRevenue": {
+          "tag": "CostOfSales",
+          "accn": "0001628280-23-001868",
+          "filed": "2023-02-01",
+          "form": "20-F",
+          "periodEnd": "2020-12-31"
         }
       },
       "derived": {
@@ -291,7 +345,10 @@
         "totalLiabilities": 123762000000,
         "equity": 70746000000,
         "cash": 10719000000,
-        "longTermDebt": 9654000000
+        "longTermDebt": 9654000000,
+        "interestExpense": 2451000000,
+        "pretaxIncome": 59080000000,
+        "costOfRevenue": 23658000000
       },
       "provenance": {
         "revenue": {
@@ -375,6 +432,27 @@
           "tag": "NoncurrentPortionOfNoncurrentBondsIssued",
           "accn": "0001628280-23-001868",
           "filed": "2023-02-01",
+          "form": "20-F",
+          "periodEnd": "2021-12-31"
+        },
+        "interestExpense": {
+          "tag": "FinanceCosts",
+          "accn": "0001628280-24-002635",
+          "filed": "2024-01-31",
+          "form": "20-F",
+          "periodEnd": "2021-12-31"
+        },
+        "pretaxIncome": {
+          "tag": "ProfitLossBeforeTax",
+          "accn": "0001628280-24-002635",
+          "filed": "2024-01-31",
+          "form": "20-F",
+          "periodEnd": "2021-12-31"
+        },
+        "costOfRevenue": {
+          "tag": "CostOfSales",
+          "accn": "0001628280-24-002635",
+          "filed": "2024-01-31",
           "form": "20-F",
           "periodEnd": "2021-12-31"
         }
@@ -403,7 +481,10 @@
         "totalLiabilities": 157771000000,
         "equity": 83486000000,
         "cash": 12653000000,
-        "longTermDebt": 20775000000
+        "longTermDebt": 20775000000,
+        "interestExpense": 5986000000,
+        "pretaxIncome": 69062000000,
+        "costOfRevenue": 28448000000
       },
       "provenance": {
         "revenue": {
@@ -487,6 +568,27 @@
           "tag": "NoncurrentPortionOfNoncurrentBondsIssued",
           "accn": "0001628280-24-002635",
           "filed": "2024-01-31",
+          "form": "20-F",
+          "periodEnd": "2022-12-31"
+        },
+        "interestExpense": {
+          "tag": "FinanceCosts",
+          "accn": "0001628280-25-003920",
+          "filed": "2025-02-05",
+          "form": "20-F",
+          "periodEnd": "2022-12-31"
+        },
+        "pretaxIncome": {
+          "tag": "ProfitLossBeforeTax",
+          "accn": "0001628280-25-003920",
+          "filed": "2025-02-05",
+          "form": "20-F",
+          "periodEnd": "2022-12-31"
+        },
+        "costOfRevenue": {
+          "tag": "CostOfSales",
+          "accn": "0001628280-25-003920",
+          "filed": "2025-02-05",
           "form": "20-F",
           "periodEnd": "2022-12-31"
         }
@@ -515,7 +617,10 @@
         "totalLiabilities": 207925000000,
         "equity": 106561000000,
         "cash": 14392000000,
-        "longTermDebt": 15976000000
+        "longTermDebt": 15976000000,
+        "interestExpense": 845000000,
+        "pretaxIncome": 104674000000,
+        "costOfRevenue": 35765000000
       },
       "provenance": {
         "revenue": {
@@ -599,6 +704,27 @@
           "tag": "NoncurrentPortionOfNoncurrentBondsIssued",
           "accn": "0001628280-25-003920",
           "filed": "2025-02-05",
+          "form": "20-F",
+          "periodEnd": "2023-12-31"
+        },
+        "interestExpense": {
+          "tag": "FinanceCosts",
+          "accn": "0000353278-26-000012",
+          "filed": "2026-02-04",
+          "form": "20-F",
+          "periodEnd": "2023-12-31"
+        },
+        "pretaxIncome": {
+          "tag": "ProfitLossBeforeTax",
+          "accn": "0000353278-26-000012",
+          "filed": "2026-02-04",
+          "form": "20-F",
+          "periodEnd": "2023-12-31"
+        },
+        "costOfRevenue": {
+          "tag": "CostOfSales",
+          "accn": "0000353278-26-000012",
+          "filed": "2026-02-04",
           "form": "20-F",
           "periodEnd": "2023-12-31"
         }
@@ -627,7 +753,10 @@
         "totalLiabilities": 322144000000,
         "equity": 143486000000,
         "cash": 15655000000,
-        "longTermDebt": 46799000000
+        "longTermDebt": 46799000000,
+        "interestExpense": 7346000000,
+        "pretaxIncome": 127191000000,
+        "costOfRevenue": 44522000000
       },
       "provenance": {
         "revenue": {
@@ -709,6 +838,27 @@
         },
         "longTermDebt": {
           "tag": "NoncurrentPortionOfNoncurrentBondsIssued",
+          "accn": "0000353278-26-000012",
+          "filed": "2026-02-04",
+          "form": "20-F",
+          "periodEnd": "2024-12-31"
+        },
+        "interestExpense": {
+          "tag": "FinanceCosts",
+          "accn": "0000353278-26-000012",
+          "filed": "2026-02-04",
+          "form": "20-F",
+          "periodEnd": "2024-12-31"
+        },
+        "pretaxIncome": {
+          "tag": "ProfitLossBeforeTax",
+          "accn": "0000353278-26-000012",
+          "filed": "2026-02-04",
+          "form": "20-F",
+          "periodEnd": "2024-12-31"
+        },
+        "costOfRevenue": {
+          "tag": "CostOfSales",
           "accn": "0000353278-26-000012",
           "filed": "2026-02-04",
           "form": "20-F",
@@ -739,7 +889,10 @@
         "totalLiabilities": 348855000000,
         "equity": 194047000000,
         "cash": 26464000000,
-        "longTermDebt": 111373000000
+        "longTermDebt": 111373000000,
+        "interestExpense": 6778000000,
+        "pretaxIncome": 130540000000,
+        "costOfRevenue": 58788000000
       },
       "provenance": {
         "revenue": {
@@ -821,6 +974,27 @@
         },
         "longTermDebt": {
           "tag": "NoncurrentPortionOfNoncurrentBondsIssued",
+          "accn": "0000353278-26-000012",
+          "filed": "2026-02-04",
+          "form": "20-F",
+          "periodEnd": "2025-12-31"
+        },
+        "interestExpense": {
+          "tag": "FinanceCosts",
+          "accn": "0000353278-26-000012",
+          "filed": "2026-02-04",
+          "form": "20-F",
+          "periodEnd": "2025-12-31"
+        },
+        "pretaxIncome": {
+          "tag": "ProfitLossBeforeTax",
+          "accn": "0000353278-26-000012",
+          "filed": "2026-02-04",
+          "form": "20-F",
+          "periodEnd": "2025-12-31"
+        },
+        "costOfRevenue": {
+          "tag": "CostOfSales",
           "accn": "0000353278-26-000012",
           "filed": "2026-02-04",
           "form": "20-F",

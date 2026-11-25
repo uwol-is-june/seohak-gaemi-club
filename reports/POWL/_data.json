@@ -4,7 +4,7 @@
   "companyName": "POWELL INDUSTRIES INC",
   "taxonomy": "us-gaap",
   "currency": "USD",
-  "generatedAt": "2026-10-27T01:12:28.768464+00:00",
+  "generatedAt": "2026-11-18T00:17:35.744819+00:00",
   "source": {
     "primary": "SEC EDGAR XBRL companyfacts",
     "primaryUrl": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000080420.json",
@@ -29,154 +29,11 @@
     "costOfRevenue": "CostOfGoodsAndServicesSold"
   },
   "freshness": {
-    "latestPeriodEnd": "2025-09-30",
-    "monthsOld": 12.9,
+    "latestPeriodEnd": "2026-09-30",
+    "monthsOld": 1.6,
     "stale": false
   },
   "annual": {
-    "2016": {
-      "periodEnd": "2016-09-30",
-      "values": {
-        "revenue": 565243000,
-        "grossProfit": 106205000,
-        "operatingIncome": 15757000,
-        "netIncome": 15510000,
-        "epsDiluted": 1.36,
-        "operatingCashFlow": 74906000,
-        "capex": 3044000,
-        "dilutedShares": 11431000,
-        "totalAssets": 462516000,
-        "totalLiabilities": 127199000,
-        "equity": 335317000,
-        "cash": 97720000,
-        "longTermDebt": 2000000,
-        "interestExpense": 149000,
-        "pretaxIncome": 17793000,
-        "costOfRevenue": 459038000
-      },
-      "provenance": {
-        "revenue": {
-          "tag": "Revenues",
-          "accn": "0000080420-18-000036",
-          "filed": "2018-12-12",
-          "form": "10-K",
-          "periodEnd": "2016-09-30"
-        },
-        "grossProfit": {
-          "tag": "GrossProfit",
-          "accn": "0000080420-18-000036",
-          "filed": "2018-12-12",
-          "form": "10-K",
-          "periodEnd": "2016-09-30"
-        },
-        "operatingIncome": {
-          "tag": "OperatingIncomeLoss",
-          "accn": "0000080420-18-000036",
-          "filed": "2018-12-12",
-          "form": "10-K",
-          "periodEnd": "2016-09-30"
-        },
-        "netIncome": {
-          "tag": "NetIncomeLoss",
-          "accn": "0000080420-18-000036",
-          "filed": "2018-12-12",
-          "form": "10-K",
-          "periodEnd": "2016-09-30"
-        },
-        "epsDiluted": {
-          "tag": "EarningsPerShareDiluted",
-          "accn": "0000080420-18-000036",
-          "filed": "2018-12-12",
-          "form": "10-K",
-          "periodEnd": "2016-09-30"
-        },
-        "operatingCashFlow": {
-          "tag": "NetCashProvidedByUsedInOperatingActivities",
-          "accn": "0000080420-18-000036",
-          "filed": "2018-12-12",
-          "form": "10-K",
-          "periodEnd": "2016-09-30"
-        },
-        "capex": {
-          "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
-          "accn": "0000080420-18-000036",
-          "filed": "2018-12-12",
-          "form": "10-K",
-          "periodEnd": "2016-09-30"
-        },
-        "dilutedShares": {
-          "tag": "WeightedAverageNumberOfDilutedSharesOutstanding",
-          "accn": "0000080420-18-000036",
-          "filed": "2018-12-12",
-          "form": "10-K",
-          "periodEnd": "2016-09-30"
-        },
-        "totalAssets": {
-          "tag": "Assets",
-          "accn": "0000080420-17-000032",
-          "filed": "2017-12-06",
-          "form": "10-K",
-          "periodEnd": "2016-09-30"
-        },
-        "totalLiabilities": {
-          "tag": "Liabilities",
-          "accn": "0000080420-17-000032",
-          "filed": "2017-12-06",
-          "form": "10-K",
-          "periodEnd": "2016-09-30"
-        },
-        "equity": {
-          "tag": "StockholdersEquity",
-          "accn": "0000080420-19-000039",
-          "filed": "2019-12-05",
-          "form": "10-K",
-          "periodEnd": "2016-09-30"
-        },
-        "cash": {
-          "tag": "CashAndCashEquivalentsAtCarryingValue",
-          "accn": "0000080420-18-000036",
-          "filed": "2018-12-12",
-          "form": "10-K",
-          "periodEnd": "2016-09-30"
-        },
-        "longTermDebt": {
-          "tag": "LongTermDebtNoncurrent",
-          "accn": "0000080420-17-000032",
-          "filed": "2017-12-06",
-          "form": "10-K",
-          "periodEnd": "2016-09-30"
-        },
-        "interestExpense": {
-          "tag": "InterestExpense",
-          "accn": "0000080420-18-000036",
-          "filed": "2018-12-12",
-          "form": "10-K",
-          "periodEnd": "2016-09-30"
-        },
-        "pretaxIncome": {
-          "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
-          "accn": "0000080420-18-000036",
-          "filed": "2018-12-12",
-          "form": "10-K",
-          "periodEnd": "2016-09-30"
-        },
-        "costOfRevenue": {
-          "tag": "CostOfGoodsAndServicesSold",
-          "accn": "0000080420-18-000036",
-          "filed": "2018-12-12",
-          "form": "10-K",
-          "periodEnd": "2016-09-30"
-        }
-      },
-      "derived": {
-        "fcf": 71862000,
-        "grossMarginPct": 18.789264,
-        "operatingMarginPct": 2.787651,
-        "netMarginPct": 2.743953,
-        "roePct": 4.625474,
-        "debtToEquity": 0.37934
-      }
-    },
     "2017": {
       "periodEnd": "2017-09-30",
       "values": {
@@ -1121,8 +978,8 @@
         },
         "equity": {
           "tag": "StockholdersEquity",
-          "accn": "0000080420-25-000152",
-          "filed": "2025-11-19",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
           "form": "10-K",
           "periodEnd": "2023-09-30"
         },
@@ -1164,10 +1021,10 @@
         "grossProfit": 273088000,
         "operatingIncome": 178773000,
         "netIncome": 149848000,
-        "epsDiluted": 12.29,
+        "epsDiluted": 4.1,
         "operatingCashFlow": 108661000,
         "capex": 11983000,
-        "dilutedShares": 12188000,
+        "dilutedShares": 36563000,
         "totalAssets": 928180000,
         "totalLiabilities": 445107000,
         "equity": 483073000,
@@ -1180,57 +1037,57 @@
       "provenance": {
         "revenue": {
           "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
-          "accn": "0000080420-25-000152",
-          "filed": "2025-11-19",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
           "form": "10-K",
           "periodEnd": "2024-09-30"
         },
         "grossProfit": {
           "tag": "GrossProfit",
-          "accn": "0000080420-25-000152",
-          "filed": "2025-11-19",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
           "form": "10-K",
           "periodEnd": "2024-09-30"
         },
         "operatingIncome": {
           "tag": "OperatingIncomeLoss",
-          "accn": "0000080420-25-000152",
-          "filed": "2025-11-19",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
           "form": "10-K",
           "periodEnd": "2024-09-30"
         },
         "netIncome": {
           "tag": "NetIncomeLoss",
-          "accn": "0000080420-25-000152",
-          "filed": "2025-11-19",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
           "form": "10-K",
           "periodEnd": "2024-09-30"
         },
         "epsDiluted": {
           "tag": "EarningsPerShareDiluted",
-          "accn": "0000080420-25-000152",
-          "filed": "2025-11-19",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
           "form": "10-K",
           "periodEnd": "2024-09-30"
         },
         "operatingCashFlow": {
           "tag": "NetCashProvidedByUsedInOperatingActivities",
-          "accn": "0000080420-25-000152",
-          "filed": "2025-11-19",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
           "form": "10-K",
           "periodEnd": "2024-09-30"
         },
         "capex": {
           "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
-          "accn": "0000080420-25-000152",
-          "filed": "2025-11-19",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
           "form": "10-K",
           "periodEnd": "2024-09-30"
         },
         "dilutedShares": {
           "tag": "WeightedAverageNumberOfDilutedSharesOutstanding",
-          "accn": "0000080420-25-000152",
-          "filed": "2025-11-19",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
           "form": "10-K",
           "periodEnd": "2024-09-30"
         },
@@ -1250,8 +1107,8 @@
         },
         "equity": {
           "tag": "StockholdersEquity",
-          "accn": "0000080420-25-000152",
-          "filed": "2025-11-19",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
           "form": "10-K",
           "periodEnd": "2024-09-30"
         },
@@ -1264,15 +1121,15 @@
         },
         "pretaxIncome": {
           "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
-          "accn": "0000080420-25-000152",
-          "filed": "2025-11-19",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
           "form": "10-K",
           "periodEnd": "2024-09-30"
         },
         "costOfRevenue": {
           "tag": "CostOfGoodsAndServicesSold",
-          "accn": "0000080420-25-000152",
-          "filed": "2025-11-19",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
           "form": "10-K",
           "periodEnd": "2024-09-30"
         }
@@ -1293,10 +1150,10 @@
         "grossProfit": 324381000,
         "operatingIncome": 217860000,
         "netIncome": 180747000,
-        "epsDiluted": 14.86,
+        "epsDiluted": 4.95,
         "operatingCashFlow": 167937000,
         "capex": 13149000,
-        "dilutedShares": 12167000,
+        "dilutedShares": 36502000,
         "totalAssets": 1108984000,
         "totalLiabilities": 468214000,
         "equity": 640770000,
@@ -1309,99 +1166,99 @@
       "provenance": {
         "revenue": {
           "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
-          "accn": "0000080420-25-000152",
-          "filed": "2025-11-19",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
           "form": "10-K",
           "periodEnd": "2025-09-30"
         },
         "grossProfit": {
           "tag": "GrossProfit",
-          "accn": "0000080420-25-000152",
-          "filed": "2025-11-19",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
           "form": "10-K",
           "periodEnd": "2025-09-30"
         },
         "operatingIncome": {
           "tag": "OperatingIncomeLoss",
-          "accn": "0000080420-25-000152",
-          "filed": "2025-11-19",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
           "form": "10-K",
           "periodEnd": "2025-09-30"
         },
         "netIncome": {
           "tag": "NetIncomeLoss",
-          "accn": "0000080420-25-000152",
-          "filed": "2025-11-19",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
           "form": "10-K",
           "periodEnd": "2025-09-30"
         },
         "epsDiluted": {
           "tag": "EarningsPerShareDiluted",
-          "accn": "0000080420-25-000152",
-          "filed": "2025-11-19",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
           "form": "10-K",
           "periodEnd": "2025-09-30"
         },
         "operatingCashFlow": {
           "tag": "NetCashProvidedByUsedInOperatingActivities",
-          "accn": "0000080420-25-000152",
-          "filed": "2025-11-19",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
           "form": "10-K",
           "periodEnd": "2025-09-30"
         },
         "capex": {
           "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
-          "accn": "0000080420-25-000152",
-          "filed": "2025-11-19",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
           "form": "10-K",
           "periodEnd": "2025-09-30"
         },
         "dilutedShares": {
           "tag": "WeightedAverageNumberOfDilutedSharesOutstanding",
-          "accn": "0000080420-25-000152",
-          "filed": "2025-11-19",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
           "form": "10-K",
           "periodEnd": "2025-09-30"
         },
         "totalAssets": {
           "tag": "Assets",
-          "accn": "0000080420-25-000152",
-          "filed": "2025-11-19",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
           "form": "10-K",
           "periodEnd": "2025-09-30"
         },
         "totalLiabilities": {
           "tag": "Liabilities",
-          "accn": "0000080420-25-000152",
-          "filed": "2025-11-19",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
           "form": "10-K",
           "periodEnd": "2025-09-30"
         },
         "equity": {
           "tag": "StockholdersEquity",
-          "accn": "0000080420-25-000152",
-          "filed": "2025-11-19",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
           "form": "10-K",
           "periodEnd": "2025-09-30"
         },
         "cash": {
           "tag": "CashAndCashEquivalentsAtCarryingValue",
-          "accn": "0000080420-25-000152",
-          "filed": "2025-11-19",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
           "form": "10-K",
           "periodEnd": "2025-09-30"
         },
         "pretaxIncome": {
           "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
-          "accn": "0000080420-25-000152",
-          "filed": "2025-11-19",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
           "form": "10-K",
           "periodEnd": "2025-09-30"
         },
         "costOfRevenue": {
           "tag": "CostOfGoodsAndServicesSold",
-          "accn": "0000080420-25-000152",
-          "filed": "2025-11-19",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
           "form": "10-K",
           "periodEnd": "2025-09-30"
         }
@@ -1414,11 +1271,140 @@
         "roePct": 28.207781,
         "debtToEquity": 0.730705
       }
+    },
+    "2026": {
+      "periodEnd": "2026-09-30",
+      "values": {
+        "revenue": 1256246000,
+        "grossProfit": 392982000,
+        "operatingIncome": 264988000,
+        "netIncome": 220985000,
+        "epsDiluted": 6.04,
+        "operatingCashFlow": 433690000,
+        "capex": 18461000,
+        "dilutedShares": 36581000,
+        "totalAssets": 1658551000,
+        "totalLiabilities": 821638000,
+        "equity": 836913000,
+        "cash": 860825000,
+        "longTermDebt": null,
+        "interestExpense": null,
+        "pretaxIncome": 286537000,
+        "costOfRevenue": 863264000
+      },
+      "provenance": {
+        "revenue": {
+          "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
+          "form": "10-K",
+          "periodEnd": "2026-09-30"
+        },
+        "grossProfit": {
+          "tag": "GrossProfit",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
+          "form": "10-K",
+          "periodEnd": "2026-09-30"
+        },
+        "operatingIncome": {
+          "tag": "OperatingIncomeLoss",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
+          "form": "10-K",
+          "periodEnd": "2026-09-30"
+        },
+        "netIncome": {
+          "tag": "NetIncomeLoss",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
+          "form": "10-K",
+          "periodEnd": "2026-09-30"
+        },
+        "epsDiluted": {
+          "tag": "EarningsPerShareDiluted",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
+          "form": "10-K",
+          "periodEnd": "2026-09-30"
+        },
+        "operatingCashFlow": {
+          "tag": "NetCashProvidedByUsedInOperatingActivities",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
+          "form": "10-K",
+          "periodEnd": "2026-09-30"
+        },
+        "capex": {
+          "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
+          "form": "10-K",
+          "periodEnd": "2026-09-30"
+        },
+        "dilutedShares": {
+          "tag": "WeightedAverageNumberOfDilutedSharesOutstanding",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
+          "form": "10-K",
+          "periodEnd": "2026-09-30"
+        },
+        "totalAssets": {
+          "tag": "Assets",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
+          "form": "10-K",
+          "periodEnd": "2026-09-30"
+        },
+        "totalLiabilities": {
+          "tag": "Liabilities",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
+          "form": "10-K",
+          "periodEnd": "2026-09-30"
+        },
+        "equity": {
+          "tag": "StockholdersEquity",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
+          "form": "10-K",
+          "periodEnd": "2026-09-30"
+        },
+        "cash": {
+          "tag": "CashAndCashEquivalentsAtCarryingValue",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
+          "form": "10-K",
+          "periodEnd": "2026-09-30"
+        },
+        "pretaxIncome": {
+          "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
+          "form": "10-K",
+          "periodEnd": "2026-09-30"
+        },
+        "costOfRevenue": {
+          "tag": "CostOfGoodsAndServicesSold",
+          "accn": "0000080420-26-000143",
+          "filed": "2026-11-17",
+          "form": "10-K",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "derived": {
+        "fcf": 415229000,
+        "grossMarginPct": 31.282249,
+        "operatingMarginPct": 21.093639,
+        "netMarginPct": 17.590902,
+        "roePct": 26.404776,
+        "debtToEquity": 0.981748
+      }
     }
   },
   "crossValidation": {
     "status": "ok",
-    "url": "https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/POWL?symbol=POWL&type=annualTotalRevenue,annualNetIncome,annualOperatingIncome,annualGrossProfit,annualDilutedEPS,annualOperatingCashFlow,annualCapitalExpenditure,annualStockholdersEquity,annualTotalAssets&period1=1381972348&period2=1793149948",
+    "url": "https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/POWL?symbol=POWL&type=annualTotalRevenue,annualNetIncome,annualOperatingIncome,annualGrossProfit,annualDilutedEPS,annualOperatingCashFlow,annualCapitalExpenditure,annualStockholdersEquity,annualTotalAssets&period1=1383869855&period2=1795047455",
     "worst": "중대 불일치",
     "items": [
       {
@@ -1576,10 +1562,10 @@
       {
         "fiscalYear": "2024",
         "metric": "epsDiluted",
-        "sec": 12.29,
+        "sec": 4.1,
         "secondary": 4.096667,
-        "diffPct": 66.667,
-        "verdict": "중대 불일치"
+        "diffPct": 0.081,
+        "verdict": "일치"
       },
       {
         "fiscalYear": "2024",
@@ -1648,10 +1634,10 @@
       {
         "fiscalYear": "2025",
         "metric": "epsDiluted",
-        "sec": 14.86,
+        "sec": 4.95,
         "secondary": 4.953333,
-        "diffPct": 66.667,
-        "verdict": "중대 불일치"
+        "diffPct": 0.067,
+        "verdict": "일치"
       },
       {
         "fiscalYear": "2025",

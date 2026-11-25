@@ -1,5 +1,5 @@
 "use client";
-import { flows } from "@/lib/flows";
+import { flows, buildCommand } from "@/lib/flows";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 import { useModalA11y } from "@/lib/use-modal-a11y";
 
@@ -69,7 +69,7 @@ export function ResearchLaunchModal({
         <div className="flex flex-col gap-3">
           {flow.steps.map((step, si) => {
             if (steps && !steps.includes(si)) return null;
-            const cmd = step.commandTemplate.replace("{input}", input || step.inputPlaceholder);
+            const cmd = buildCommand(step, input ?? "");
             return (
               <div key={si} className="contents">
                 {/* 시작점 구분(discovery 의 startPoints 와 같은 경계): 1~2는 섹터에서,

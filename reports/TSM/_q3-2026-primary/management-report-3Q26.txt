@@ -1,0 +1,264 @@
+FOR IMMEDIATE RELEASE
+
+                                                                             3Q26 Quarterly Management Report
+                                                                                                        October 15, 2026
+
+                             Operating Results Review:
+
+CONTACT                      Summary:                                        3Q26 2Q26 3Q25 QoQ YoY
+
+Jeff Su                      (Amounts are on consolidated basis and are in
+Investor Relations Division  NT$ billions unless otherwise noted)
+invest@tsmc.com
+886-3-568-2089               EPS (NT$ per common share)                      29.43 27.25         17.44    8.0%   68.7%
+                                   (US$ per ADR unit)                                              2.92
+ Topics in This Report:                                                      4.60      4.31               16.2%  41.2%
+                             Net Revenue (US$ billions)                                          33.10    17.6%  50.9%
+ � Revenue Analysis          Net Revenue                                     46.72 40.20        989.92    15.4%  68.6%
+                             Gross Profit                                                       588.54
+ � Profit & Expense          Gross Margin                                    1,494.24 1,270.38
+      Analysis                                                                                   59.5%
+                                                                             992.38 860.31
+ � Financial Condition
+      Review                                                                 66.4% 67.7%
+
+ � Cash Flow                 Operating Expenses                              (116.43)  (98.98)  (87.76)   17.6%  32.7%
+                             Other Operating Income and Expenses                 0.50     5.27    (0.09)  14.3%  75.0%
+ � CapEx                     Operating Income
+                             Operating Margin                                 876.45   766.60   500.69           68.7%
+ � Recap of Recent           Non-Operating Items                               58.7%    60.3%    50.6%
+      Important Events &                                                       34.59    95.83    24.68
+      Announcements          Net Income Attributable to Shareholders of the
+                             Parent Company                                  763.06 706.56 452.30 8.0%
+
+                             Net Profit Margin                               51.1% 55.6% 45.7%
+
+                             Wafer Shipment (kpcs 12 inch-equiv.)            4,476 4,336 4,085 3.2% 9.6%
+
+                             Average Exchange Rate--USD/NTD                  31.98 31.60 29.91 1.2% 6.9%
+
+                             Note: Diluted weighted average outstanding shares were 25,932mn units in 3Q26
+
+                             Financial Highlights:
+
+                             Third Quarter 2026
+
+                             l Net revenue was NT$1,494.24 billion, representing a 17.6% increase from
+                                   NT$1,270.38 billion in 2Q26 and a 50.9% increase from NT$989.92 billion
+                                   in 3Q25.
+
+                             l Gross margin was 66.4%, 1.3 percentage points lower than 2Q26 and 6.9
+                                   percentage points higher than 3Q25.
+
+                             l Operating margin was 58.7%, down 1.6 percentage points from 2Q26 and
+                                   up 8.1 percentage points from 3Q25.
+
+                             l Non-operating items were a gain of NT$34.59 billion, compared to a gain
+                                   of NT$95.83 billion in 2Q26 and a gain of NT$24.68 billion in 3Q25.
+
+                             l Net income attributable to shareholders of the parent company was
+                                   NT$763.06 billion, up 8.0% from 2Q26 and up 68.7% from 3Q25. Net
+                                   profit margin was 51.1% and diluted EPS was NT$29.43.
+TSMC                                                                                                                        Page 2
+October 15, 2026
+                                                           Revenue Analysis:
+  I. Revenue Analysis
+                                                           In the third quarter, revenue increased 17.6% quarter-
+Wafer Revenue by Technology    3Q26    2Q26  3Q25          over-quarter, as our business was supported by strong
+2nm                             8%      3%    0%           demand for our leading-edge process technologies.
+3nm                            33%      30%   23%
+5nm                            28%      33%   37%          By technology, 2nm process technology contributed 8%
+7nm                            10%      11%   14%          of total wafer revenue in 3Q26, while 3nm, 5nm, and
+16/20nm                         6%      6%    7%           7nm accounted for 33%, 28%, and 10% respectively.
+28nm                            6%      6%    7%           Advanced technologies (7nm and below) accounted for
+40/45nm                         2%      2%    3%           79% of total wafer revenue.
+65nm                            4%      4%    4%
+90nm-0.13um                     1%      2%    2%           By platform, HPC and Smartphone represented 68%
+0.15um                          2%      3%    3%           and 21% of net revenue respectively, while IoT,
+                                                           Automotive, DCE, and Others each represented 4%,
+Net Revenue by Platform        3Q26    2Q26  3Q25          4%, 1%, and 2%.
+High Performance Computing      68%     66%   57%
+Smartphone                      21%     22%   30%          Sequentially, revenue from HPC, Smartphone, IoT, and
+Internet of Things              4%      5%    5%           Automotive increased 22%, 10%, 5%, and 23%
+Automotive                      4%      4%    5%           respectively. DCE and Others decreased 12% and 10%
+Digital Consumer Electronics    1%      1%    1%           respectively from 2Q26.
+Others                          2%      2%    2%
+                                                           From a geographic perspective, revenue from
+Net Revenue by Geography       3Q26    2Q26  3Q25          customers based in North America accounted for 79%
+North America                   79%     78%   76%          of total net revenue in 3Q26, while revenue from Asia
+Asia Pacific                    10%     8%    9%           Pacific, China, Japan, and EMEA (Europe, Middle East,
+China                           5%      6%    8%           and Africa) accounted for 10%, 5%, 3%, and 3% of
+Japan                           3%      4%    4%           total net revenue respectively.
+EMEA                            3%      4%    3%
+
+II. Profit & Expense Analysis
+
+II - 1. Gross Profit Analysis  3Q26    2Q26  3Q25          Gross Profit Analysis:
+(In NT$ billions)
+Net Revenue                    1,494.24 1,270.38 989.92    Gross margin was 66.4% in 3Q26, 1.3 percentage
+Cost of Revenue                                            points lower than 2Q26, primarily due to the margin
+Gross Profit                   (501.86) (410.07) (401.38)  dilution from the initial ramp-up of N2 technology.
+Gross Margin
+                               992.38  860.31 588.54
+
+                               66.4%   67.7% 59.5%
+TSMC                                                                                                                               Page 3
+October 15, 2026
+                                                                  Operating Income Analysis:
+II - 2. Operating Income Analysis
+                                                                  Total operating expenses increased by NT$17.45 billion
+(In NT$ billions)                  3Q26      2Q26      3Q25       to NT$116.43 billion in 3Q26, representing 7.8% of net
+                                              (98.98)   (87.76)   revenue in 3Q26. Other operating income and
+Total Operating Expenses           (116.43)   (73.14)   (63.74)   expenses decreased mainly due to the absence of
+                                              (25.84)   (24.02)   insurance claims from the April 3, 2024 earthquake
+Research & Development             (88.98)       5.27             recorded in 2Q26. Operating margin declined 1.6
+                                             766.60       (0.09)  percentage points sequentially to 58.7% in 3Q26.
+SG&A                               (27.45)    60.3%    500.69
+Other Operating Income and            0.50     7.8%     50.6%
+Expenses
+                                   876.45                 8.9%
+Operating Income
+
+Operating Margin                   58.7%
+                                    7.8%
+Total Operating Expenses as %
+of Net Revenue
+
+II - 3. Non-Operating Items        3Q26      2Q26      3Q25       Non-Operating Items:
+(In NT$ billions)                      1.51      1.44    1.42
+L-T Investments                                                   Total non-operating items were a gain of NT$34.59 billion
+Net Interest Income (Expenses)       31.66     26.96    23.22     in 3Q26, compared to a gain of NT$95.83 billion in 2Q26.
+Other Gains and Losses                 1.42    67.43     0.04     The decrease was mainly due to the absence of disposal
+Total Non-Operating Items                      95.83              and mark-to-market gains on Vanguard International
+                                     34.59              24.68     Semiconductor Corp. (VIS) shares recorded in 2Q26.
+
+II - 4. Net Profit and EPS         3Q26      2Q26      3Q25       Net Profit and EPS:
+(In NT$ billions)                   911.04    862.43   525.37
+Income before Tax                  (147.70)  (155.65)   (73.61)   Net income attributable to shareholders of the parent
+Income Tax Expenses                  16.2%     18.1%     14.0%    company was NT$763.06 billion in 3Q26, up 8.0% from
+Effective Tax Rate                                                2Q26 and up 68.7% from 3Q25.
+
+Net Income Attributable to the     763.06    706.56    452.30
+Parent Company                      51.1%     55.6%     45.7%
+Net Profit Margin                   29.43     27.25     17.44
+EPS (NT$ per common share)
+TSMC                                                                                                                                    Page 4
+October 15, 2026
+                                                                      Liquidity Analysis:
+  III. Financial Condition Review
+                                                                      On a sequential basis, total current assets increased by
+III - 1. Liquidity Analysis            3Q26 2Q26 3Q25                 NT$519.23 billion, mainly due to the increase of
+        (Balance Sheet Items)         4,016.98 3,518.01 2,751.06      NT$498.97 billion in cash and marketable securities.
+
+(In NT$ billions)                       483.56 440.92 307.81          Total current liabilities increased by NT$109.99 billion,
+Cash & Marketable Securities            427.75 385.53 288.69          mainly due to the increases of NT$45.79 billion in
+Accounts Receivable                                                   current portion of bonds payable and bank loans, and
+Inventories                           156.64 221.24    88.46          NT$25.62 billion in dividends payable.
+Other Current Assets
+Total Current Assets                  5,084.93 4,565.70 3,436.02      Net working capital was NT$3,117.18 billion and current
+Accounts Payable                                                      ratio was 2.6x in 3Q26.
+Current Portion of Bonds Payable and  421.46 401.48 261.82
+Bank Loans
+Dividends Payable                     213.20 167.41    76.22
+Accrued Liabilities and Others
+Total Current Liabilities             363.05 337.43 259.33
+Current Ratio (x)
+Net Working Capital                   970.04 951.44 678.54
+
+                                      1,967.75 1,857.76 1,275.91
+
+                                            2.6  2.5   2.7
+
+                                      3,117.18 2,707.94 2,160.11
+
+III - 2. Receivable/Inventory Days    3Q26       2Q26  3Q25           Receivable and Inventory Days:
+                                        28         29    25
+(In Number of Days)                     82         87    74           Days of receivable decreased 1 day to 28 days in 3Q26.
+Days of Receivable
+Days of Inventory                                                     Days of inventory decreased 5 days to 82 days in 3Q26,
+                                                                      primarily due to the increase in wafer shipments.
+
+III - 3. Debt Service                 3Q26       2Q26  3Q25           Debt Service:
+
+(In NT$ billions)                     4,016.98 3,518.01 2,751.06      Net cash reserves increased by NT$499.07 billion to
+Cash & Marketable Securities                                          NT$2,985.40 billion in 3Q26, mainly due to the increase
+Interest-Bearing Debts                (1,031.58) (1,031.68) (994.45)  of NT$498.97 billion in cash and marketable securities
+Net Cash Reserves                                                     in 3Q26.
+
+                                      2,985.40 2,486.33 1,756.61
+TSMC                                                                             Page 5
+October 15, 2026
+
+IV. Cash Flow
+
+IV - 1. Quarterly Cash Flow Analysis                                             Summary of Cash Flow:
+
+(In NT$ billions)                                3Q26    2Q26            3Q25    During the third quarter, net cash generated from
+Income before Tax                                911.04  862.43          525.37  operating activities totaled NT$919.77 billion, including
+Depreciation & Amortization                                                      (1) NT$911.04 billion from income before tax, (2)
+Other Operating Sources/(Uses)                   220.20 198.54 162.79            NT$220.20 billion from depreciation & amortization
+Net Operating Sources/(Uses)                                                     expenses, and (3) NT$211.47 billion for other operating
+Capital Expenditures                  (211.47) (277.61) (261.33)                 uses. The other operating uses were mainly attributable
+Marketable Financial Instruments                                                 to the income tax payment of NT$197.55 billion.
+Other Investing Sources/(Uses)                   919.77 783.36 426.83
+Net Investing Sources/(Uses)                                                     Net cash used in investing activities was NT$266.79
+Cash Dividends                        (443.21) (496.00) (287.45)                 billion in 3Q26, primarily attributable to capital
+Bonds Payable                                                                    expenditures of NT$443.21 billion, partially offset by
+Other Financing Sources/(Uses)                   (22.32) (36.96) (1.25)          other investing sources of NT$198.74 billion. The other
+Net Financing Sources/(Uses)                                                     investing sources were mainly attributable to U.S.
+Exchange Rate Changes                            198.74 40.15 28.95              Treasury Department Investment Tax Credits.
+Cash Position Net Changes
+Ending Cash Balance                   (266.79) (492.81) (259.75)                 Net cash used in financing activities was NT$160.31
+                                                                                 billion, mainly reflecting the payment of 4Q25 cash
+                                      (155.59) (155.59) (116.70)                 dividends of NT$155.59 billion.
+
+                                                 (0.85) (31.66) (9.06)           As a result, cash position increased by NT$487.67 billion
+                                                                                 to NT$3,621.89 billion at the end of 3Q26.
+                                                 (3.87)  2.60            (2.53)
+
+                                      (160.31) (184.65) (128.29)
+
+                                                 (5.00) (7.32) 67.45
+
+                                                 487.67 98.58 106.24
+
+                                      3,621.89 3,134.22 2,470.76
+
+IV-2 Free Cash Flow           Free Cash Flow             Free Cash Flow          Operating and Free Cash Flow:
+(in NT$ billions)             (in NT$ billions)
+                                                                                 Free cash flow increased by NT$189.20 billion to an
+                CAPEX    Operating Cash Flow                                     inflow of NT$476.56 billion in 3Q26, mainly due to the
+                                                                                 increase in operating cash flow and the decrease in
+1,000                                                                            capital expenditures during the quarter.
+  800
+  600
+  400
+  200
+     0
+
+                   3Q26  2Q26                    1Q26            4Q25
+
+(in NT$ billions)        3Q26         2Q26               1Q26            4Q25
+Free Cash Flow           476.56       287.36             348.21          368.60
+
+V. CapEx
+
+V. Capital Expenditures                                                          Capital Expenditures:
+
+(in US$ billions)        3Q26         2Q26               1Q26            YTD     Capital expenditures for TSMC on a consolidated basis
+Capital Expenditures     13.84        15.70              11.10           40.64   totaled US$13.84 billion in 3Q26.
+TSMC                                                  Page 6
+October 15, 2026
+
+VI. Recap of Recent Important Events & Announcements
+
+l ASML and TSMC Announce Initiative to Pioneer Industry Transition to Large-Format Photomasks for
+     High NA EUV (2026/09/08)
+
+l Sony Semiconductor Solutions and TSMC Agreed to Establish Joint Venture for Next-Generation
+     Image Sensors (2026/08/11)
+
+l TSMC Board of Directors Approved NT$7.00 Cash Dividend for the Second Quarter of 2026 and Set
+     December 10, 2026 as Ex-Dividend Date, December 16, 2026 as the Record Date and January 7,
+     2027 as the Distribution Date (2026/08/11)
+

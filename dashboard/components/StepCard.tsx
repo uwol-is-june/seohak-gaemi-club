@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { type FlowStep } from "@/lib/flows";
+import { type FlowStep, buildCommand } from "@/lib/flows";
 import type { Holding } from "@/lib/toss";
 import { colorConfig, type ColorKey, parseTickers, toggleTicker, resolveOutputPaths } from "@/lib/report-helpers";
 
@@ -35,7 +35,7 @@ export function StepCard({
   const [copied, setCopied] = useState(false);
   const [sectorTab, setSectorTab] = useState(0);
   const displayInput = input || step.inputPlaceholder;
-  const command = step.commandTemplate.replace("{input}", displayInput);
+  const command = buildCommand(step, input);
 
   const handleCopy = async () => {
     try {
@@ -71,7 +71,7 @@ export function StepCard({
         <span className="text-sm text-body flex-1">{step.title}</span>
         <div className="flex items-center gap-2 shrink-0">
           <code className="text-xs text-mute font-mono truncate max-w-[160px] hidden sm:block">
-            {step.commandTemplate.replace("{input}", input || step.inputPlaceholder)}
+            {buildCommand(step, input)}
           </code>
           {resolvedFiles.length > 0 && (
             <button

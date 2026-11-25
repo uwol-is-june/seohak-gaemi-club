@@ -16,6 +16,17 @@ export interface FlowStep {
   // true면 이 스텝 입력칸 위에 "내 보유 종목" 칩을 노출한다 (티커 입력 스텝).
   // 티커 입력 스텝끼리는 앞 스텝 값이 다음 스텝에 미리 채워진다.
   holdingsPicker?: boolean;
+  // true면 입력이 비었을 때 예시값(placeholder)을 명령에 넣지 않고 인자 없이 낸다.
+  // /portfolio-review 는 인자가 없으면 실제 보유(토스 체결)를 자동 로드하는데, 예시값
+  // "AAPL 30%, ..." 이 들어가면 가짜 비중으로 점검이 돈다(2026-08-27 · 2026-11-13 재발).
+  inputOptional?: boolean;
+}
+
+// 화면에 보여 줄/복사할 명령. 입력이 비었으면 예시값을 넣되, inputOptional 이면 인자를 뺀다.
+export function buildCommand(step: FlowStep, input: string): string {
+  const v = input.trim();
+  if (!v && step.inputOptional) return step.commandTemplate.replace("{input}", "").trim();
+  return step.commandTemplate.replace("{input}", v || step.inputPlaceholder);
 }
 
 export interface FlowStartPoint {
@@ -176,9 +187,10 @@ export const flows: Flow[] = [
       {
         title: "전체 포트폴리오 점검",
         description: "보유 종목 밸류에이션 수집, 집중도·상관관계·리밸런싱 분석을 수행합니다.",
-        inputLabel: "보유 내역",
-        inputPlaceholder: "AAPL 30%, MSFT 20%, NVDA 20%, Cash 30%",
+        inputLabel: "보유 내역 (비우면 토스 실제 보유 자동 반영)",
+        inputPlaceholder: "비워 두세요 — 현금만 알려 주려면 예: Cash 20%",
         commandTemplate: "/portfolio-review {input}",
+        inputOptional: true,
         outputFiles: ["reports/portfolio-latest.md"],
         requiresCli: true,
       },

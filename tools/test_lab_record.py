@@ -93,6 +93,52 @@ def test_repeat_within_30_days_does_not_stack_a_new_call():
     assert later[0]["kind"] == "call"  # 35일 뒤면 새 콜
 
 
+def _ended_by(closes, screens=()):
+    return lambda prev, run: R.call_ended(prev, run, closes, list(screens))
+
+
+def test_call_ended_detects_stop_target_and_dropout():
+    from datetime import date
+    prev = {"id": "P", "ticker": "AAA", "date": "2026-10-05", "target": 130.0, "stopLoss": 85.0}
+    run = date(2026, 10, 26)
+    assert R.call_ended(prev, run, [("2026-10-06", 100.0), ("2026-10-20", 90.0)], []) is None
+    assert "철회(−15%) 2026-10-16" in R.call_ended(prev, run, [("2026-10-16", 84.0)], [])
+    assert "목표 도달" in R.call_ended(prev, run, [("2026-10-16", 131.0)], [])
+    # 픽 당일·실행일 당일 종가는 보지 않는다
+    assert R.call_ended(prev, run, [("2026-10-05", 80.0), ("2026-10-26", 80.0)], []) is None
+    # 후보 이탈이 먼저면 그 뒤의 철회선 터치는 무관
+    marks = [{"runDate": "2026-10-12", "candidates": ["BBB"]}]
+    assert R.call_ended(prev, run, [("2026-10-16", 84.0)], marks) == "철회(후보 이탈) 2026-10-12"
+    # 이탈 전에 철회선을 먼저 쳤으면 철회
+    assert "철회(−15%)" in R.call_ended(prev, run, [("2026-10-08", 84.0)], marks)
+
+
+def test_repick_after_stop_is_a_new_call_not_repeat():
+    first = R.build_rows(_screen(run="2026-10-05"), "AAA", False, [], None, [], NOW)
+    again = R.build_rows(_screen(run="2026-10-19"), "AAA", False, [], None, first, NOW,
+                         ended_fn=_ended_by([("2026-10-14", 84.0)]))
+    assert again[0]["kind"] == "call" and again[0]["id"] == "LAB-20261019-AAA-pick"
+    assert "철회(−15%)" in again[0]["prevEnded"]
+    alive = R.build_rows(_screen(run="2026-10-19"), "AAA", False, [], None, first, NOW,
+                         ended_fn=_ended_by([("2026-10-14", 95.0)]))
+    assert alive[0]["kind"] == "repeat"
+
+
+def test_backfill_turns_ended_repeat_into_call_once():
+    first = R.build_rows(_screen(run="2026-10-05"), "AAA", False, [], None, [], NOW)
+    rep = R.build_rows(_screen(run="2026-10-19"), "AAA", False, [], None, first, NOW)  # 옛 동작: repeat
+    ledger = first + rep
+    # AAA 만 철회선을 쳤다 — 대조군 CCC 는 살아 있어 repeat 가 맞다
+    closes = {"AAA": [("2026-10-14", 84.0)], "CCC": [("2026-10-14", 100.0)]}
+    fn = lambda prev, run: R.call_ended(prev, run, closes[prev["ticker"]], [])  # noqa: E731
+    hits = R.ended_repeats(ledger, fn)
+    assert [r["id"] for r, _ in hits] == ["LAB-20261019-AAA-repeat"]
+    # 소급 줄을 넣고 나면 다시 잡히지 않는다
+    ledger.append({"id": "LAB-20261019-AAA-pick", "kind": "call", "backfillOf": "LAB-20261019-AAA-repeat"})
+    assert R.ended_repeats(ledger, fn) == []
+    assert "repeat 가 맞습니다" in _err(lambda: R.backfill_row(ledger, "LAB-20261019-AAA-repeat", fn, NOW))
+
+
 def test_decision_only_on_recorded_pick():
     rows = R.build_rows(_screen(), "AAA", False, [], None, [], NOW)
     d = R.decision_row(rows, "LAB-20261005-AAA-pick", "accepted", NOW)

@@ -1,16 +1,17 @@
 "use client";
 import { readJsonSafe } from "@/lib/fetch-json";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ScoredCall, CallStatus, CallType, type HealthCheck } from "@/lib/calls";
+import { ScoredCall, CallStatus, CallType } from "@/lib/calls";
 import { CALL_LABEL } from "@/lib/report-helpers";
 import {
-  groupTheses, groupGoal, groupTarget, goalGapKey, chaseBreaches, isExcluded, lowHealthStreak,
-  LOW_HEALTH_MAX, LOW_HEALTH_STREAK, type ThesisGroup, type RefreshFlag,
+  groupTheses, groupGoal, goalGapKey, chaseBreaches, isExcluded, lowHealthStreak, holdingAction,
+  LOW_HEALTH_MAX, LOW_HEALTH_STREAK, type ThesisGroup, type RefreshFlag, type HoldingAction,
 } from "@/lib/thesis-groups";
 import { parseTranches, pricedTranches } from "@/lib/tranche";
 import type { Holding } from "@/lib/toss";
 import { holdingsCache, hydratePortfolioCache, commitHoldings, fetchHoldingsShared } from "@/lib/portfolio-cache";
-import { Delta } from "./primitives";
+import { Delta, StatusChip } from "./primitives";
+import type { ActiveDeferral } from "@/lib/deferrals";
 import { LadderChart } from "./LadderChart";
 import { PriceHistoryChart } from "./track-record/PriceHistoryChart";
 import { ReportModal } from "./ReportModal";
@@ -39,8 +40,9 @@ import { ReportModal } from "./ReportModal";
 // 카드마다 폭(충돌이면 2열)·논제 열 수(1~3열)·표시 항목(있는 값만 칩으로)이 달라서
 // 나란히 놓고 읽을 수가 없었다. 규칙 셋으로 고정했다:
 //   1) 카드 폭은 언제나 1열. 논제가 2건 이상이면 펼친 안에서만 **2열로 나란히**(TASK-166).
-//   2) 접힌 줄은 **컬럼 고정** — 매수가 · 다음 매수가 · 현재가 · 매수까지 · 목표가 · 건강도
-//      (TASK-163). 값이 없으면 칸을 지우지 않고 '미보유' · '—' · '□'로 남긴다.
+//   2) 접힌 줄은 **컬럼 고정** — 매수가 · 현재가 · 매수까지 · 건강도 · 처방
+//      (TASK-163 → 2026-11-24: 다음 매수가·목표가 칸 제거, 보유 처방 칸 추가).
+//      값이 없으면 칸을 지우지 않고 '미보유' · '—' · '□'로 남긴다.
 //   3) 펼친 논제는 **2×3 숫자 표 고정** — 콜 시점 대비 한 줄 · 벤치마크 대비 한 줄.
 //      호라이즌은 '경과' 칸 보조줄이라 결측이 □ 로 드러난다. 안 보이는 결측은 영원히 안 채워진다.
 //      (티어·체결확률은 화면에서 뺐다 — TASK-159. 원장 필드·record_call 게이트·bandDrift 의
@@ -76,11 +78,13 @@ const DISABLED_AXIS_HINT = "보유 정보를 불러오지 못해 축을 나눌 �
 // 🔴 헤더와 행이 **같은 그리드 템플릿**을 써야 컬럼이 맞는다.
 // 한쪽만 고치면 조용히 어긋나므로 상수 하나에서 온다.
 const ROW_GRID =
-  "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 md:grid-cols-[56px_minmax(0,1fr)_112px_92px_100px_120px_88px_60px]";
+  "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 md:grid-cols-[56px_minmax(0,1fr)_112px_100px_120px_60px_88px]";
 
 // refreshKey: 상단바 새로고침·창 복귀 시 HomeView 가 올린다(TASK-168). 바뀌면 원장을 다시 채점한다.
 export function TrackRecordView({ refreshKey = 0 }: { refreshKey?: number } = {}) {
   const [calls, setCalls] = useState<ScoredCall[] | null>(null);
+  // 실행 보류 메모(tools/record_deferral.py) — "왜 아직 안 돌렸나". 종목당 최대 1건.
+  const [deferrals, setDeferrals] = useState<Map<string, ActiveDeferral>>(new Map());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [modalPath, setModalPath] = useState<string | null>(null);
@@ -104,6 +108,8 @@ export function TrackRecordView({ refreshKey = 0 }: { refreshKey?: number } = {}
         if (d.error) setError(d.error);
         else {
           setCalls(Array.isArray(d.calls) ? d.calls : []);
+          const defs: ActiveDeferral[] = Array.isArray(d.deferrals) ? d.deferrals : [];
+          setDeferrals(new Map(defs.map((x) => [x.ticker, x])));
         }
       })
       .catch((e) => setError(String(e)))
@@ -350,11 +356,10 @@ export function TrackRecordView({ refreshKey = 0 }: { refreshKey?: number } = {}
                 <span />
                 <span className="eyebrow text-[10px]">종목</span>
                 <span className="eyebrow text-[10px]">매수가</span>
-                <span className="eyebrow text-[10px]">다음 매수가</span>
                 <span className="eyebrow text-right text-[10px]">현재가</span>
                 <span className="eyebrow text-right text-[10px]">매수까지</span>
-                <span className="eyebrow text-right text-[10px]">목표가</span>
                 <span className="eyebrow text-right text-[10px]">건강도</span>
+                <span className="eyebrow text-right text-[10px]">처방</span>
               </div>
               {rows.map((g) => (
                 <TickerCard
@@ -363,6 +368,7 @@ export function TrackRecordView({ refreshKey = 0 }: { refreshKey?: number } = {}
                   held={heldTickers.has(g.ticker)}
                   excluded={holdingsReady && axisOf(g) === "excluded"}
                   avgPrice={avgPriceByTicker[g.ticker] ?? null}
+                  deferral={deferrals.get(g.ticker) ?? null}
                   open={openTickers.has(g.ticker)}
                   onToggle={() => toggleTicker(g.ticker)}
                   onOpenReport={setModalPath}
@@ -387,6 +393,7 @@ function TickerCard({
   held,
   excluded,
   avgPrice,
+  deferral,
   open,
   onToggle,
   onOpenReport,
@@ -395,6 +402,7 @@ function TickerCard({
   held: boolean;
   excluded: boolean;
   avgPrice: number | null;
+  deferral: ActiveDeferral | null;
   open: boolean;
   onToggle: () => void;
   onOpenReport: (path: string) => void;
@@ -416,7 +424,6 @@ function TickerCard({
   // 반대인 숫자가 같은 자리에 떴다("안 샀는데 집행가가 있다"는 혼동의 원인).
   // 다음 매수가는 lib/thesis-groups.ts groupGoal — '가까운 순' 정렬(goalGapKey)과 공용이다(TASK-146).
   const goal = useMemo(() => groupGoal(group), [group]);
-  const target = useMemo(() => groupTarget(group), [group]);
 
   const gapPct =
     goal != null && priceNow != null && priceNow > 0 ? ((goal.price - priceNow) / priceNow) * 100 : null;
@@ -428,7 +435,6 @@ function TickerCard({
     blocked && goal?.chaseLine != null
       ? `${goal.skill} 추격 금지선 ${fmtPrice(goal.chaseLine)} 초과 — 어떤 차수도 집행하지 않는다 (다음 ${goal.kind === "add" ? "증액" : "진입"}가 ${fmtPrice(goal.price)})`
       : undefined;
-  const goalNoun = goal?.kind === "add" ? "증액(추가 매수)" : "진입(첫 매수)";
   // (거리 막대(TASK-135)와 '조건부 N/M' 칩은 뺐다 — TASK-161·162. 정렬 '매수까지 가까운 순'이
   //  비교를, 펼친 래더가 조건 정보를 맡는다.)
 
@@ -439,6 +445,8 @@ function TickerCard({
   const healthNA = healthNotApplicable(group.active, group.history);
   const healthAt = healthNA ? null : groupHealthDated(group.active, group.history);
   const health = healthAt?.value ?? null;
+  // 보유 처방(2026-11-24) — 건강도 × 현재가 vs 내재가치. 미보유면 null('—').
+  const action = useMemo(() => holdingAction(group, held, healthNA ? null : health), [group, held, health, healthNA]);
 
   // 건강도 저하 연속(TASK-192) — 관찰이면 '제외 후보', 보유면 '재평가 필요'.
   // 같은 조건이라도 처방이 반대다: 관찰은 avoid 를 남기고 빼면 끝이지만, 보유는 실제 돈이 걸려
@@ -527,6 +535,17 @@ function TickerCard({
                   {held ? "재평가 필요" : "제외 후보"}
                 </span>
               )}
+              {deferral && (
+                <StatusChip
+                  tone={deferral.due ? "info" : "warn"}
+                  size="sm"
+                  dot
+                  title={deferralTitle(deferral)}
+                  className="whitespace-nowrap py-0.5 text-[9px]"
+                >
+                  {deferral.due ? "실행 시점" : `보류 ~${(deferral.runAfter ?? "").slice(5)}`}
+                </StatusChip>
+              )}
               {refresh.length > 0 && (
                 <span
                   className="shrink-0 whitespace-nowrap rounded-full bg-twilight/20 px-1.5 py-0.5 text-[9px] font-medium text-twilight"
@@ -552,14 +571,6 @@ function TickerCard({
               </>
             ) : (
               <span className="font-mono text-[11px] text-mute">미보유</span>
-            )}
-          </span>
-
-          {/* 다음 매수가 — 미보유면 진입 1차, 보유면 증액 1차. 래더가 없으면 '—'. */}
-          <span className="hidden min-w-0 md:block" title={goal != null ? `${goalNoun} — ${goal.skill} 래더의 아직 안 산 최상단 차수` : undefined}>
-            <span className="block font-mono text-[12.5px] text-body">{goal != null ? fmtPrice(goal.price) : "—"}</span>
-            {goal != null && (
-              <span className="block text-[9px] text-mute">{goal.kind === "add" ? "증액" : "진입"}</span>
             )}
           </span>
 
@@ -593,42 +604,6 @@ function TickerCard({
             )}
           </span>
 
-          {/* 목표가 — 내재가치(fairValue, TASK-164) 우선, 없으면 buy/keep 의 도달 목표가.
-              관망의 밴드는 진입가라 목표가로 쓰지 않는다 → 기록 전까지 '—'. */}
-          <span
-            className="hidden min-w-0 text-right md:block"
-            title={
-              target == null
-                ? "목표가 미기록 — 다음 검토 때 record_call.py --fair-value 로 내재가치를 넘기세요."
-                : target.source === "fairValue"
-                  ? `내재가치 (${target.date} 콜)`
-                  : `도달 목표가 — 원장 target.high (${target.date} 콜)`
-            }
-          >
-            <span className="block font-mono text-[12.5px] text-body">{target != null ? fmtPrice(target.price) : "—"}</span>
-            {target != null && priceNow != null && priceNow > 0 && (
-              <span className="block font-mono text-[10px] text-mute">
-                {target.price >= priceNow ? "+" : ""}
-                {(((target.price - priceNow) / priceNow) * 100).toFixed(0)}%
-              </span>
-            )}
-            {/* 외부 적정가(모닝스타 · 애널 목표가 현가) — 우리 IV 의 거울(TASK-175). 75~125% 밖이면 경고색. */}
-            {target?.ext != null && (
-              <span
-                className={`block font-mono text-[10px] ${
-                  (target.price / target.ext.price < 0.75 || target.price / target.ext.price > 1.25) && !target.ext.note
-                    ? "text-warn"
-                    : "text-mute"
-                }`}
-                title={`${target.ext.source === "morningstar" ? "모닝스타 적정가" : "애널 평균 목표가 현가(÷1.08)"} — 우리 내재가치는 그 ${((target.price / target.ext.price) * 100).toFixed(0)}%${
-                  target.ext.note ? `${NL}해명됨: ${target.ext.note}` : ""
-                }`}
-              >
-                {target.ext.source === "morningstar" ? "MS" : "애널"} {fmtPrice(target.ext.price)}
-              </span>
-            )}
-          </span>
-
           <span className="hidden min-w-0 text-right md:block">
             <span
               className={`font-mono text-[12px] ${healthTone(health)}`}
@@ -651,6 +626,11 @@ function TickerCard({
               </span>
             )}
           </span>
+
+          {/* 처방 — 보유 종목만. 관찰 논제의 같은 개념은 '제외' 탭이다. */}
+          <span className="hidden min-w-0 justify-end md:flex">
+            <ActionBadge action={action} />
+          </span>
         </div>
 
         {/* 보조 줄 — **좁은 화면(md 미만)에서만**. 위 컬럼이 접히므로 매수가·매수까지를 여기서 진다.
@@ -659,6 +639,7 @@ function TickerCard({
           <span className="shrink-0 font-mono text-[10px] text-mute">
             {avgPrice != null ? `매수 ${fmtPrice(avgPrice)}` : "미보유"}
           </span>
+          {action && <ActionBadge action={action} />}
           <span className="flex-1" />
           <span className="flex items-center gap-2">
             <span className="eyebrow shrink-0 text-[9px]">{goal?.kind === "add" ? "증액까지" : "매수까지"}</span>
@@ -681,6 +662,9 @@ function TickerCard({
               서로 다른 축이라 **가로로 나란히** 둔다. 위아래로 쌓으면 카드 폭의 절반을
               비운 채 세로 두 칸을 먹었다. 한쪽만 있으면 flex-1 이 폭을 전부 가져가므로
               단독일 때 모양은 예전과 같다. md 미만에서는 다시 세로로 접힌다. */}
+          {/* 실행 보류 — 옛 사유보다 먼저 읽혀야 한다. 갱신 배너가 함께 떠도 "왜 아직 안 돌렸나"를 답한다. */}
+          {deferral && <DeferralNote d={deferral} ticker={group.ticker} />}
+
           {(conflict || refresh.length > 0) && (
             <div className="flex flex-col gap-2 md:flex-row md:items-stretch">
               {conflict && (
@@ -745,6 +729,36 @@ function TickerCard({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// ── 실행 보류 메모 ────────────────────────────────────────────────────────
+function deferralTitle(d: ActiveDeferral): string {
+  const head = d.due ? `실행 시점 도래 (${d.runAfter}~)` : `${d.runAfter}부터 실행`;
+  return [`${head}${d.skill ? ` — /${d.skill}` : ""}`, d.why, d.plan ? `그때: ${d.plan}` : ""]
+    .filter(Boolean)
+    .join("\n");
+}
+
+function DeferralNote({ d, ticker }: { d: ActiveDeferral; ticker: string }) {
+  return (
+    <div className="mb-2 rounded-xl bg-canvas-soft px-3 py-2">
+      <div className="mb-1 flex flex-wrap items-center gap-1.5">
+        <span className={`eyebrow text-[9px] ${d.due ? "text-twilight" : "text-warn"}`}>
+          {d.due ? "실행 시점 도래" : "실행 보류"}
+        </span>
+        {d.skill && (
+          <span className="font-mono text-[12px] leading-none text-ink">
+            /{d.skill} {ticker}
+          </span>
+        )}
+        <span className="text-[10px] text-mute">
+          {d.due ? `${d.runAfter}부터 실행 가능` : `${d.runAfter}부터`} · {d.date} 기록
+        </span>
+      </div>
+      {d.why && <p className="text-[11px] leading-snug text-body">{d.why}</p>}
+      {d.plan && <p className="mt-0.5 text-[10px] leading-snug text-mute">그때: {d.plan}</p>}
     </div>
   );
 }
@@ -820,7 +834,8 @@ function ThesisBlock({
         </p>
       )}
 
-      <HealthReasons call={c} />
+      {/* 건강도 근거(조건별 충족 목록)는 화면에서 뺐다(2026-11-24) — 원장 healthChecks 와
+          보고서에는 그대로 남고, 처방 칸의 레드라인 판정이 그 값을 쓴다. */}
 
       <LadderChart
         tranches={tranches}
@@ -855,53 +870,23 @@ function ThesisBlock({
   );
 }
 
-// ── 건강도 근거(TASK-167) ─────────────────────────────────────────────────
-// "왜 N/10인가"를 조건 번호 + 충족 여부로만 보여준다. 산문 요약은 하지 않는다 —
-// 근거 문장은 기록할 때 박제된 것만 쓰고, 없으면 지어내지 않고 '미기록'으로 남긴다.
-const CHECK_MARK: Record<HealthCheck["status"], { mark: string; label: string; tone: string }> = {
-  met: { mark: "✓", label: "충족", tone: "text-success" },
-  unmet: { mark: "✕", label: "미충족", tone: "text-danger" },
-  pending: { mark: "…", label: "미정", tone: "text-warn" },
+// ── 보유 처방(2026-11-24) ─────────────────────────────────────────────────
+// 판정 축(success/danger/warn) 칩. 글자가 주이고 색은 보조다. 근거 문장은 툴팁으로.
+const ACTION_META: Record<HoldingAction, { label: string; tone: "danger" | "warn" | "info" | "neutral" | "success" }> = {
+  sell: { label: "매도", tone: "danger" },
+  trim: { label: "감량", tone: "warn" },
+  freeze: { label: "증액 중단", tone: "info" },
+  hold: { label: "보유", tone: "success" },
+  review: { label: "판정 불가", tone: "neutral" },
 };
 
-function HealthReasons({ call: c }: { call: ScoredCall }) {
-  const health = callHealth(c);
-  const checks = c.healthChecks ?? [];
-  if (health == null && checks.length === 0) return null;
-  const met = checks.filter((k) => k.status === "met").length;
+function ActionBadge({ action }: { action: { action: HoldingAction; why: string } | null }) {
+  if (!action) return <span className="font-mono text-[11px] text-mute">—</span>;
+  const m = ACTION_META[action.action];
   return (
-    <div className="mb-2 rounded-md border border-hairline px-2.5 py-1.5">
-      <div className="mb-1 flex items-baseline gap-1.5">
-        <span className="eyebrow text-[9px]">건강도</span>
-        <span className={`font-mono text-[12px] ${healthTone(health)}`}>{health != null ? `${health}/10` : "□"}</span>
-        {checks.length > 0 && (
-          <span className="text-[10px] text-mute">
-            조건 {checks.length}개 중 {met}개 충족
-          </span>
-        )}
-      </div>
-      {checks.length > 0 ? (
-        <ol className="flex flex-col gap-0.5">
-          {checks.map((k, i) => {
-            const m = CHECK_MARK[k.status] ?? CHECK_MARK.pending;
-            return (
-              <li key={i} className="flex items-baseline gap-1.5 text-[11px] leading-snug">
-                <span className="w-4 shrink-0 font-mono text-[10px] text-mute">{i + 1}.</span>
-                <span className="min-w-0 flex-1 text-body">{k.cond}</span>
-                <span className={`shrink-0 whitespace-nowrap font-mono text-[10px] ${m.tone}`}>
-                  {m.mark} {m.label}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      ) : (
-        <p className="text-[10px] leading-snug text-mute">
-          근거 미기록 — 다음 검토 때{" "}
-          <code className="font-mono">--health-check &quot;조건 | 충족&quot;</code> 으로 기록합니다.
-        </p>
-      )}
-    </div>
+    <StatusChip tone={m.tone} size="sm" title={action.why} className="whitespace-nowrap">
+      {m.label}
+    </StatusChip>
   );
 }
 

@@ -85,7 +85,9 @@ CALIBRATION_REL = "data/calibration.jsonl"
 LAB_RELS = ("data/lab-calls.jsonl", "data/_lab", "site/lab/picks.json")
 # 토스 체결 거울(data/trades.jsonl · TASK-196)은 커밋하지 않는다 — 실제 보유·매매가라 공개 저장소에
 # 올리면 안 된다(.gitignore). 로컬 파일만 원본이고 git 백업이 없다.
-DATA_RELS = (LEDGER_REL, CALIBRATION_REL, *LAB_RELS)
+# 실행 보류 메모(tools/record_deferral.py) — append-only. 판단 사유 칸의 '⏳ 실행 보류'가 여기서 온다.
+DEFERRALS_REL = "data/deferrals.jsonl"
+DATA_RELS = (LEDGER_REL, CALIBRATION_REL, DEFERRALS_REL, *LAB_RELS)
 
 # 토스 동기화 주기(분). 토스 주문 조회는 호출 한도가 있고 매 응답마다 부를 이유가 없다.
 TOSS_SYNC_EVERY_MIN = 60

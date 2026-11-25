@@ -20,14 +20,15 @@ import { BottleneckSignalsView } from "./BottleneckSignalsView";
 import { LabView } from "./lab/LabView";
 import { LAB_REPORT_FOLDER } from "@/lib/lab";
 import { ResearchLaunchModal } from "./ResearchLaunchModal";
+import { HoldingsReviewModal } from "./HoldingsReviewModal";
+import { PortfolioReviewPanel } from "./PortfolioReviewPanel";
 import { CollapsibleReportCard } from "./CollapsibleReportCard";
 import { groupTheses } from "@/lib/thesis-groups";
 import { isBottleneckCompany } from "@/lib/bottleneck";
-import { quarterDue, quarterBadge, fmtDue } from "@/lib/quarter-due";
 
 import {
   ROOT_NON_SECTOR, DOMAIN_TAB_PREFIX, DOMAIN_TABS, INSPECT_FLOW_IDS, INSPECT_EXTRA_IDS,
-  TAB_HEADERS, navViewOfTab, ResearchLaunchButton, RefreshButton,
+  TAB_HEADERS, navViewOfTab, ResearchLaunchButton, RefreshButton, HoldingsReviewButton,
   type DomainPick, type NavView, type NavItem, type NavEntry,
 } from "./home/nav-config";
 
@@ -66,6 +67,8 @@ export function HomeView({
   // 열었는지 함께 들고 있는다 — 분야 탭이면 종목 발굴, 실적 점검 탭이면 실적 점검.
   // steps = 보여줄 단계(없으면 전부), input = 단계 모달 입력칸 프리필(종목 줄에서 열 때 티커).
   const [launchTarget, setLaunchTarget] = useState<LaunchTarget | null>(null);
+  // 상단바 '보유 점검' 모달 — 보유 종목 전체에서 추가로 돌릴 스킬을 모은다.
+  const [reviewOpen, setReviewOpen] = useState(false);
   const [flowTab, setFlowTab] = useState<string>("portfolio-overview");
   // 사이드바가 지금 그리는 화면(TASK-96). 열려 있는 탭(flowTab)과 별개의 UI 상태다 —
   // 서브메뉴 안에서 '뒤로'를 눌러도 보고 있던 탭은 그대로 남아야 하기 때문이다.
@@ -618,6 +621,7 @@ export function HomeView({
           <span className="text-ink tracking-[-0.02em]">서학개미클럽</span>
           <div className="flex items-center gap-2">
             {/* 데스크톱 상단바의 도구 아이콘과 동일 — 모바일엔 그 상단바가 없어 여기 둔다. */}
+            <HoldingsReviewButton onClick={() => setReviewOpen(true)} compact />
             <RefreshButton onClick={refresh} busy={reloading} loadedAt={loadedAt} compact />
             {launchable && <ResearchLaunchButton onClick={() => setLaunchTarget(launchable)} />}
             <button onClick={logout} className="rounded-full border border-hairline px-3 py-1 text-xs text-body active:scale-95">로그아웃</button>
@@ -670,6 +674,7 @@ export function HomeView({
             <div className="text-xl font-bold tracking-[-0.02em] text-ink leading-tight">{headerTitle}</div>
           </div>
           <div className="flex items-center gap-2">
+            <HoldingsReviewButton onClick={() => setReviewOpen(true)} />
             <RefreshButton onClick={refresh} busy={reloading} loadedAt={loadedAt} />
             {launchable && <ResearchLaunchButton onClick={() => setLaunchTarget(launchable)} />}
           </div>
@@ -949,100 +954,15 @@ export function HomeView({
             (() => {
               const flow = flows.find((f) => f.id === flowTab) ?? flows[0];
 
-              // 포폴 점검: 분기별 카드
+              // 포폴 점검: 마지막·다음 점검 요약 + 분기 타임라인
               if (flow.quarters) {
-                const today = new Date();
-                // 최신 점검 보고서의 갱신 시각 — '이번 분기는 이미 했나'를 판정하는 근거.
-                const reviewedAt = portfolioReport?.committedAt
-                  ? new Date(portfolioReport.committedAt)
-                  : null;
-                const dues = flow.quarters.map((q) => ({
-                  q,
-                  due: quarterDue(q.dueMonth, q.dueDay, today, reviewedAt),
-                }));
-                // 지금 할 차례가 있으면 그것, 없으면 가장 가까운 다음 분기.
-                const current =
-                  dues.find((x) => x.due.state === "due" || x.due.state === "done") ??
-                  dues.reduce((a, b) => (a.due.daysUntil <= b.due.daysUntil ? a : b));
                 return (
-                  <div>
-                    {flow.subtitle && (
-              <p className="text-sm text-mute mb-4 leading-relaxed">{flow.subtitle}</p>
-            )}
-                    {/* 지금 언제인지 — 카드의 "5월 중순" 문자열만으론 오늘이 그때인지 알 수 없다. */}
-                    <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl bg-canvas-card px-4 py-3 text-xs">
-                      <span className="eyebrow text-[10px] shrink-0">다음 점검</span>
-                      <span className="text-ink">{current.q.label}</span>
-                      <span className="font-mono text-body">{fmtDue(current.due.date)}</span>
-                      <span
-                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                          current.due.state === "done"
-                            ? "text-success bg-success/15"
-                            : current.due.state === "due"
-                              ? "text-sunset-soft bg-sunset/10"
-                              : "border border-hairline text-mute"
-                        }`}
-                      >
-                        {quarterBadge(current.due)}
-                      </span>
-                      <span className="text-mute">{current.q.note}</span>
-                      {current.due.state === "due" && (
-                        <span className="text-mute/70">
-                          — 상단 도구 버튼에서 실행하세요
-                        </span>
-                      )}
-                    </div>
-                    {/* 최신 포트폴리오 점검 보고서 (portfolio-latest.md) */}
-                    {portfolioReport ? (
-                      <button
-                        onClick={() => setModalPath(portfolioReport.path)}
-                        className="w-full flex items-center gap-2 rounded-xl bg-canvas-card border border-hairline px-4 py-3 text-left hover:border-border-control hover:bg-canvas-soft transition-colors active:scale-[0.99] mb-6"
-                      >
-                        <span className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium text-twilight bg-twilight/10">
-                          최신 점검
-                        </span>
-                        <span className="text-xs font-mono text-body flex-1 truncate">{portfolioReport.name}</span>
-                        <span className="shrink-0 text-xs text-mute">보기 →</span>
-                      </button>
-                    ) : (
-                      <p className="text-xs text-mute mb-6">아직 포트폴리오 점검 보고서가 없습니다.</p>
-                    )}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {dues.map(({ q, due }) => (
-                        <button
-                          key={q.label}
-                          onClick={() => onOpenFlowModal(flow)}
-                          // 지금 할 차례인 분기는 테두리로 눈에 띄게 한다.
-                          className={`text-left rounded-xl border bg-canvas-card p-5 hover:border-border-control hover:bg-canvas-soft transition-all group active:scale-[0.99] ${
-                            due.state === "due" ? "border-border-control" : "border-hairline"
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2 mb-2">
-                            <h3 className="text-base text-ink tracking-[-0.01em]">{q.label}</h3>
-                            <span
-                              className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                                due.state === "done"
-                                  ? "text-success bg-success/15"
-                                  : due.state === "due"
-                                    ? "text-sunset-soft bg-sunset/10"
-                                    : "border border-hairline text-body"
-                              }`}
-                            >
-                              {quarterBadge(due)}
-                            </span>
-                          </div>
-                          <div className="mb-1.5 flex items-center gap-2 text-[11px]">
-                            <span className="text-mute">{q.timing}</span>
-                            <span className="font-mono text-mute/70">{fmtDue(due.date)}</span>
-                          </div>
-                          <p className="text-xs text-body leading-relaxed">{q.note}</p>
-                          <div className="mt-3 text-xs text-ink opacity-0 group-hover:opacity-100 transition-opacity">
-                            시작하기 →
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  <PortfolioReviewPanel
+                    flow={flow}
+                    report={portfolioReport}
+                    onOpenReport={setModalPath}
+                    onLaunch={() => onOpenFlowModal(flow)}
+                  />
                 );
               }
 
@@ -1073,6 +993,7 @@ export function HomeView({
 
       {/* 상단바 도구 아이콘 → 그 탭의 플로우 실행. 단계를 고르면 이 모달은 닫고
           ProcessStepModal(onLaunchStep)로 넘긴다 — 모달 두 겹이 쌓이지 않게. */}
+      {reviewOpen && <HoldingsReviewModal files={files} onClose={() => setReviewOpen(false)} />}
       {launchTarget && (
         <ResearchLaunchModal
           flowId={launchTarget.flowId}

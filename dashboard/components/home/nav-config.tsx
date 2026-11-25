@@ -103,6 +103,29 @@ export function ResearchLaunchButton({
   );
 }
 
+// 상단바 '보유 점검' 버튼 — 새로고침 왼쪽. 보유 종목 전체를 훑어 추가로 돌릴 스킬을
+// 모아 보여 주는 모달(HoldingsReviewModal)을 연다.
+export function HoldingsReviewButton({ onClick, compact = false }: { onClick: () => void; compact?: boolean }) {
+  const label = "보유 종목 점검 — 추가로 돌릴 스킬 찾기";
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      className="shrink-0 rounded-full border border-hairline h-9 px-3 flex items-center gap-2 text-xs text-mute hover:text-ink hover:bg-canvas-soft transition-colors active:scale-95"
+    >
+      {/* 체크리스트 클립보드 — 인라인 SVG(currentColor). */}
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="5" y="4" width="14" height="17" rx="2" />
+        <path d="M9 4V3h6v1" />
+        <path d="M9 12l2 2 4-4" />
+      </svg>
+      {!compact && <span>보유 점검</span>}
+    </button>
+  );
+}
+
 // 상단바 새로고침 버튼(TASK-168). 보고서 목록·트랙레코드를 다시 불러온다.
 // 창으로 돌아오면 자동으로도 갱신되지만, 같은 창에 머문 채 보고서가 써졌을 때를 위한 수동 경로다.
 // 마지막 갱신 시각을 함께 보여 "지금 보는 게 언제 기준인가"를 바로 알 수 있게 한다.

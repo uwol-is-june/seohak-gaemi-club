@@ -152,8 +152,20 @@ function normalizeHolding(raw: any): Holding {
 }
 
 // 해외(비 KR) 보유 종목만 반환.
+// 토스는 앱 키당 유효 토큰이 하나뿐이라, 다른 프로세스(tools/sync_toss_trades.py · Stop 훅)가
+// 토큰을 새로 받으면 여기 캐시된 토큰이 즉시 무효가 된다(401 token-revoked).
+// 401이면 캐시를 버리고 새 토큰으로 한 번만 재시도한다.
 export async function getHoldings(): Promise<Holding[]> {
-  const token = await getAccessToken();
+  try {
+    return await fetchHoldings(await getAccessToken());
+  } catch (e) {
+    if (!(e instanceof TossError) || e.status !== 401) throw e;
+    cachedToken = null;
+    return fetchHoldings(await getAccessToken());
+  }
+}
+
+async function fetchHoldings(token: string): Promise<Holding[]> {
   const accountSeq = await resolveAccountSeq(token);
 
   const res = await tossFetch("/api/v1/holdings", {

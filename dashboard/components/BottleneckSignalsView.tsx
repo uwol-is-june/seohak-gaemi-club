@@ -74,10 +74,7 @@ export function BottleneckSignalsView({
   }
 
   const hasAny = index.groups.length > 0 || index.pinned.length > 0;
-  const selectedSignal =
-    index.pinned.find((p) => p.path === selected) ??
-    index.groups.flatMap((g) => g.items).find((i) => i.path === selected) ??
-    null;
+  const pinnedSelected = index.pinned.find((p) => p.path === selected) ?? null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -105,9 +102,6 @@ export function BottleneckSignalsView({
           대상이고, <span className="text-body">신호만</span>은 병목 움직임은 있으나 살 만한 상장사가
           없었던 경우다.
         </p>
-        <code className="mt-3 inline-block text-xs font-mono text-breeze">
-          수동 실행: /bottleneck-hunter AI 인프라
-        </code>
       </div>
 
       {/* ── 지속 문서(병목 맵 · 관찰 목록) ── */}
@@ -129,6 +123,17 @@ export function BottleneckSignalsView({
               </button>
             ))}
           </div>
+          {/* 지속 문서 본문은 칩 바로 밑에 — 날짜 목록 아래로 내려가지 않게. */}
+          {pinnedSelected && (
+            <div className="mt-3">
+              <SignalBodyCard
+                key={pinnedSelected.path}
+                path={pinnedSelected.path}
+                signal={pinnedSelected}
+                onOpenReport={onOpenReport}
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -152,27 +157,21 @@ export function BottleneckSignalsView({
               onToggle={() => toggleDate(g.date)}
             >
               {g.items.map((s) => (
-                <SignalRow
-                  key={s.path}
-                  signal={s}
-                  active={selected === s.path}
-                  onSelect={() => setSelected(s.path)}
-                />
+                <div key={s.path} className="flex flex-col gap-1.5">
+                  <SignalRow
+                    signal={s}
+                    active={selected === s.path}
+                    onSelect={() => setSelected(s.path)}
+                  />
+                  {/* 본문은 누른 행 바로 밑에 펼친다 — 목록 맨 아래에 두면 누른 자리와 멀어진다. */}
+                  {selected === s.path && (
+                    <SignalBodyCard path={s.path} signal={s} onOpenReport={onOpenReport} />
+                  )}
+                </div>
               ))}
             </DateGroup>
           ))}
         </div>
-      )}
-
-      {/* ── 선택한 스캔 본문 ── */}
-      {/* key 로 재마운트 — 다른 스캔을 고르면 펼친 상태로 시작한다(CollapsibleReportCard 와 같은 규약). */}
-      {selected && (
-        <SignalBodyCard
-          key={selected}
-          path={selected}
-          signal={selectedSignal}
-          onOpenReport={onOpenReport}
-        />
       )}
     </div>
   );

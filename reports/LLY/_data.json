@@ -4,7 +4,7 @@
   "companyName": "ELI LILLY & Co",
   "taxonomy": "us-gaap",
   "currency": "USD",
-  "generatedAt": "2026-09-30T05:09:42.451203+00:00",
+  "generatedAt": "2026-11-10T06:26:48.673787+00:00",
   "source": {
     "primary": "SEC EDGAR XBRL companyfacts",
     "primaryUrl": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000059478.json",
@@ -23,11 +23,14 @@
     "totalLiabilities": null,
     "equity": "StockholdersEquity + StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
     "cash": "CashAndCashEquivalentsAtCarryingValue",
-    "longTermDebt": "LongTermDebtNoncurrent"
+    "longTermDebt": "LongTermDebtNoncurrent",
+    "interestExpense": "InterestExpense + InterestExpenseNonoperating",
+    "pretaxIncome": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest + IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
+    "costOfRevenue": "CostOfGoodsAndServicesSold + CostOfGoodsSold"
   },
   "freshness": {
     "latestPeriodEnd": "2025-12-31",
-    "monthsOld": 9.0,
+    "monthsOld": 10.3,
     "stale": false
   },
   "annual": {
@@ -46,7 +49,10 @@
         "totalLiabilities": null,
         "equity": 14007700000,
         "cash": 4582100000,
-        "longTermDebt": 8367800000
+        "longTermDebt": 8367800000,
+        "interestExpense": 185200000,
+        "pretaxIncome": 3374000000,
+        "costOfRevenue": 5710100000
       },
       "provenance": {
         "revenue": {
@@ -111,11 +117,32 @@
           "filed": "2018-02-20",
           "form": "10-K",
           "periodEnd": "2016-12-31"
+        },
+        "interestExpense": {
+          "tag": "InterestExpense",
+          "accn": "0000059478-19-000082",
+          "filed": "2019-02-19",
+          "form": "10-K",
+          "periodEnd": "2016-12-31"
+        },
+        "pretaxIncome": {
+          "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+          "accn": "0000059478-19-000082",
+          "filed": "2019-02-19",
+          "form": "10-K",
+          "periodEnd": "2016-12-31"
+        },
+        "costOfRevenue": {
+          "tag": "CostOfGoodsAndServicesSold",
+          "accn": "0000059478-19-000082",
+          "filed": "2019-02-19",
+          "form": "10-K",
+          "periodEnd": "2016-12-31"
         }
       },
       "derived": {
         "fcf": null,
-        "grossMarginPct": null,
+        "grossMarginPct": 73.093615,
         "operatingMarginPct": null,
         "netMarginPct": 12.89976,
         "roePct": 19.543537,
@@ -137,7 +164,10 @@
         "totalLiabilities": null,
         "equity": 11592200000,
         "cash": 6536200000,
-        "longTermDebt": 9940500000
+        "longTermDebt": 9940500000,
+        "interestExpense": 225000000,
+        "pretaxIncome": 2304800000,
+        "costOfRevenue": 4447700000
       },
       "provenance": {
         "revenue": {
@@ -202,11 +232,32 @@
           "filed": "2019-02-19",
           "form": "10-K",
           "periodEnd": "2017-12-31"
+        },
+        "interestExpense": {
+          "tag": "InterestExpense",
+          "accn": "0000059478-20-000057",
+          "filed": "2020-02-19",
+          "form": "10-K",
+          "periodEnd": "2017-12-31"
+        },
+        "pretaxIncome": {
+          "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+          "accn": "0000059478-20-000057",
+          "filed": "2020-02-19",
+          "form": "10-K",
+          "periodEnd": "2017-12-31"
+        },
+        "costOfRevenue": {
+          "tag": "CostOfGoodsAndServicesSold",
+          "accn": "0000059478-20-000057",
+          "filed": "2020-02-19",
+          "form": "10-K",
+          "periodEnd": "2017-12-31"
         }
       },
       "derived": {
         "fcf": null,
-        "grossMarginPct": null,
+        "grossMarginPct": 77.732329,
         "operatingMarginPct": null,
         "netMarginPct": -1.021839,
         "roePct": -1.760667,
@@ -228,7 +279,10 @@
         "totalLiabilities": null,
         "equity": 9828700000,
         "cash": 7320700000,
-        "longTermDebt": 9196400000
+        "longTermDebt": 9196400000,
+        "interestExpense": 242500000,
+        "pretaxIncome": 3680100000,
+        "costOfRevenue": 4681700000
       },
       "provenance": {
         "revenue": {
@@ -293,11 +347,32 @@
           "filed": "2020-02-19",
           "form": "10-K",
           "periodEnd": "2018-12-31"
+        },
+        "interestExpense": {
+          "tag": "InterestExpense",
+          "accn": "0000059478-21-000083",
+          "filed": "2021-02-17",
+          "form": "10-K",
+          "periodEnd": "2018-12-31"
+        },
+        "pretaxIncome": {
+          "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+          "accn": "0000059478-21-000083",
+          "filed": "2021-02-17",
+          "form": "10-K",
+          "periodEnd": "2018-12-31"
+        },
+        "costOfRevenue": {
+          "tag": "CostOfGoodsAndServicesSold",
+          "accn": "0000059478-21-000083",
+          "filed": "2021-02-17",
+          "form": "10-K",
+          "periodEnd": "2018-12-31"
         }
       },
       "derived": {
         "fcf": null,
-        "grossMarginPct": null,
+        "grossMarginPct": 78.217863,
         "operatingMarginPct": null,
         "netMarginPct": 15.037244,
         "roePct": 32.883291,
@@ -319,7 +394,10 @@
         "totalLiabilities": null,
         "equity": 2606900000,
         "cash": 2337500000,
-        "longTermDebt": 13817900000
+        "longTermDebt": 13817900000,
+        "interestExpense": 400600000,
+        "pretaxIncome": 5265900000,
+        "costOfRevenue": 4721200000
       },
       "provenance": {
         "revenue": {
@@ -384,11 +462,32 @@
           "filed": "2021-02-17",
           "form": "10-K",
           "periodEnd": "2019-12-31"
+        },
+        "interestExpense": {
+          "tag": "InterestExpense",
+          "accn": "0000059478-22-000068",
+          "filed": "2022-02-23",
+          "form": "10-K",
+          "periodEnd": "2019-12-31"
+        },
+        "pretaxIncome": {
+          "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+          "accn": "0000059478-22-000068",
+          "filed": "2022-02-23",
+          "form": "10-K",
+          "periodEnd": "2019-12-31"
+        },
+        "costOfRevenue": {
+          "tag": "CostOfGoodsAndServicesSold",
+          "accn": "0000059478-22-000068",
+          "filed": "2022-02-23",
+          "form": "10-K",
+          "periodEnd": "2019-12-31"
         }
       },
       "derived": {
         "fcf": null,
-        "grossMarginPct": null,
+        "grossMarginPct": 78.847196,
         "operatingMarginPct": null,
         "netMarginPct": 37.269652,
         "roePct": 319.091641,
@@ -410,7 +509,10 @@
         "totalLiabilities": null,
         "equity": 5641600000,
         "cash": 3657100000,
-        "longTermDebt": 16586600000
+        "longTermDebt": 16586600000,
+        "interestExpense": 359600000,
+        "pretaxIncome": 7229900000,
+        "costOfRevenue": 5483300000
       },
       "provenance": {
         "revenue": {
@@ -475,11 +577,32 @@
           "filed": "2022-02-23",
           "form": "10-K",
           "periodEnd": "2020-12-31"
+        },
+        "interestExpense": {
+          "tag": "InterestExpense",
+          "accn": "0000059478-23-000082",
+          "filed": "2023-02-22",
+          "form": "10-K",
+          "periodEnd": "2020-12-31"
+        },
+        "pretaxIncome": {
+          "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+          "accn": "0000059478-23-000082",
+          "filed": "2023-02-22",
+          "form": "10-K",
+          "periodEnd": "2020-12-31"
+        },
+        "costOfRevenue": {
+          "tag": "CostOfGoodsAndServicesSold",
+          "accn": "0000059478-23-000082",
+          "filed": "2023-02-22",
+          "form": "10-K",
+          "periodEnd": "2020-12-31"
         }
       },
       "derived": {
         "fcf": null,
-        "grossMarginPct": null,
+        "grossMarginPct": 77.655482,
         "operatingMarginPct": null,
         "netMarginPct": 25.239407,
         "roePct": 109.786231,
@@ -501,7 +624,10 @@
         "totalLiabilities": null,
         "equity": 8979200000,
         "cash": 3818500000,
-        "longTermDebt": 15346400000
+        "longTermDebt": 15346400000,
+        "interestExpense": 339800000,
+        "pretaxIncome": 6155500000,
+        "costOfRevenue": 7312800000
       },
       "provenance": {
         "revenue": {
@@ -566,11 +692,32 @@
           "filed": "2023-02-22",
           "form": "10-K",
           "periodEnd": "2021-12-31"
+        },
+        "interestExpense": {
+          "tag": "InterestExpense",
+          "accn": "0000059478-24-000065",
+          "filed": "2024-02-21",
+          "form": "10-K",
+          "periodEnd": "2021-12-31"
+        },
+        "pretaxIncome": {
+          "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+          "accn": "0000059478-24-000065",
+          "filed": "2024-02-21",
+          "form": "10-K",
+          "periodEnd": "2021-12-31"
+        },
+        "costOfRevenue": {
+          "tag": "CostOfGoodsAndServicesSold",
+          "accn": "0000059478-24-000065",
+          "filed": "2024-02-21",
+          "form": "10-K",
+          "periodEnd": "2021-12-31"
         }
       },
       "derived": {
         "fcf": null,
-        "grossMarginPct": null,
+        "grossMarginPct": 74.176507,
         "operatingMarginPct": null,
         "netMarginPct": 19.710506,
         "roePct": 62.162553,
@@ -592,7 +739,10 @@
         "totalLiabilities": null,
         "equity": 10649800000,
         "cash": 2067000000,
-        "longTermDebt": 14737500000
+        "longTermDebt": 14737500000,
+        "interestExpense": 331600000,
+        "pretaxIncome": 6806400000,
+        "costOfRevenue": 6629800000
       },
       "provenance": {
         "revenue": {
@@ -657,11 +807,32 @@
           "filed": "2024-02-21",
           "form": "10-K",
           "periodEnd": "2022-12-31"
+        },
+        "interestExpense": {
+          "tag": "InterestExpense",
+          "accn": "0000059478-24-000065",
+          "filed": "2024-02-21",
+          "form": "10-K",
+          "periodEnd": "2022-12-31"
+        },
+        "pretaxIncome": {
+          "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+          "accn": "0000059478-25-000067",
+          "filed": "2025-02-19",
+          "form": "10-K",
+          "periodEnd": "2022-12-31"
+        },
+        "costOfRevenue": {
+          "tag": "CostOfGoodsAndServicesSold",
+          "accn": "0000059478-25-000067",
+          "filed": "2025-02-19",
+          "form": "10-K",
+          "periodEnd": "2022-12-31"
         }
       },
       "derived": {
         "fcf": null,
-        "grossMarginPct": null,
+        "grossMarginPct": 76.771287,
         "operatingMarginPct": null,
         "netMarginPct": 21.879796,
         "roePct": 58.637721,
@@ -683,7 +854,10 @@
         "totalLiabilities": null,
         "equity": 10771900000,
         "cash": 2818600000,
-        "longTermDebt": 18320800000
+        "longTermDebt": 18320800000,
+        "interestExpense": 485900000,
+        "pretaxIncome": 6554000000,
+        "costOfRevenue": 7082000000
       },
       "provenance": {
         "revenue": {
@@ -748,11 +922,32 @@
           "filed": "2025-02-19",
           "form": "10-K",
           "periodEnd": "2023-12-31"
+        },
+        "interestExpense": {
+          "tag": "InterestExpense",
+          "accn": "0000059478-24-000065",
+          "filed": "2024-02-21",
+          "form": "10-K",
+          "periodEnd": "2023-12-31"
+        },
+        "pretaxIncome": {
+          "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+          "accn": "0000059478-26-000013",
+          "filed": "2026-02-12",
+          "form": "10-K",
+          "periodEnd": "2023-12-31"
+        },
+        "costOfRevenue": {
+          "tag": "CostOfGoodsAndServicesSold",
+          "accn": "0000059478-26-000013",
+          "filed": "2026-02-12",
+          "form": "10-K",
+          "periodEnd": "2023-12-31"
         }
       },
       "derived": {
         "fcf": null,
-        "grossMarginPct": null,
+        "grossMarginPct": 79.246278,
         "operatingMarginPct": null,
         "netMarginPct": 15.355761,
         "roePct": 48.645086,
@@ -774,7 +969,10 @@
         "totalLiabilities": null,
         "equity": 14272000000,
         "cash": 3268000000,
-        "longTermDebt": 28527000000
+        "longTermDebt": 28527000000,
+        "interestExpense": 781000000,
+        "pretaxIncome": 12680000000,
+        "costOfRevenue": 8418000000
       },
       "provenance": {
         "revenue": {
@@ -839,11 +1037,32 @@
           "filed": "2026-02-12",
           "form": "10-K",
           "periodEnd": "2024-12-31"
+        },
+        "interestExpense": {
+          "tag": "InterestExpenseNonoperating",
+          "accn": "0000059478-26-000013",
+          "filed": "2026-02-12",
+          "form": "10-K",
+          "periodEnd": "2024-12-31"
+        },
+        "pretaxIncome": {
+          "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+          "accn": "0000059478-26-000013",
+          "filed": "2026-02-12",
+          "form": "10-K",
+          "periodEnd": "2024-12-31"
+        },
+        "costOfRevenue": {
+          "tag": "CostOfGoodsAndServicesSold",
+          "accn": "0000059478-26-000013",
+          "filed": "2026-02-12",
+          "form": "10-K",
+          "periodEnd": "2024-12-31"
         }
       },
       "derived": {
         "fcf": null,
-        "grossMarginPct": null,
+        "grossMarginPct": 81.311192,
         "operatingMarginPct": null,
         "netMarginPct": 23.510867,
         "roePct": 74.201233,
@@ -865,7 +1084,10 @@
         "totalLiabilities": null,
         "equity": 26535000000,
         "cash": 7268000000,
-        "longTermDebt": 40868000000
+        "longTermDebt": 40868000000,
+        "interestExpense": 895000000,
+        "pretaxIncome": 25731000000,
+        "costOfRevenue": 11052000000
       },
       "provenance": {
         "revenue": {
@@ -930,11 +1152,32 @@
           "filed": "2026-02-12",
           "form": "10-K",
           "periodEnd": "2025-12-31"
+        },
+        "interestExpense": {
+          "tag": "InterestExpenseNonoperating",
+          "accn": "0000059478-26-000013",
+          "filed": "2026-02-12",
+          "form": "10-K",
+          "periodEnd": "2025-12-31"
+        },
+        "pretaxIncome": {
+          "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+          "accn": "0000059478-26-000013",
+          "filed": "2026-02-12",
+          "form": "10-K",
+          "periodEnd": "2025-12-31"
+        },
+        "costOfRevenue": {
+          "tag": "CostOfGoodsAndServicesSold",
+          "accn": "0000059478-26-000013",
+          "filed": "2026-02-12",
+          "form": "10-K",
+          "periodEnd": "2025-12-31"
         }
       },
       "derived": {
         "fcf": null,
-        "grossMarginPct": null,
+        "grossMarginPct": 83.043618,
         "operatingMarginPct": null,
         "netMarginPct": 31.666641,
         "roePct": 77.784059,
@@ -944,7 +1187,7 @@
   },
   "crossValidation": {
     "status": "ok",
-    "url": "https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/LLY?symbol=LLY&type=annualTotalRevenue,annualNetIncome,annualOperatingIncome,annualGrossProfit,annualDilutedEPS,annualOperatingCashFlow,annualCapitalExpenditure,annualStockholdersEquity,annualTotalAssets&period1=1379653782&period2=1790831382",
+    "url": "https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/LLY?symbol=LLY&type=annualTotalRevenue,annualNetIncome,annualOperatingIncome,annualGrossProfit,annualDilutedEPS,annualOperatingCashFlow,annualCapitalExpenditure,annualStockholdersEquity,annualTotalAssets&period1=1383200808&period2=1794378408",
     "worst": "불일치",
     "items": [
       {

@@ -9,6 +9,7 @@
 
 소스:
     - 판단(판정·래더·티어·건강도·추격금지) ← data/calls.jsonl
+    - 판단 사유 칸 앞의 '⏳ 실행 보류' 줄    ← data/deferrals.jsonl (tools/record_deferral.py)
     - 보유(최초 매수일·평균 단가·수량)      ← data/trades.jsonl (토스 체결 · tools/sync_toss_trades.py)
       파일이 없을 때만 track-record.md '매매 로그' 표로 폴백한다(TASK-196).
       어느 쪽이든 실제 체결이 출처다 — 콜로 보유를 추측하지 않는다.
@@ -37,6 +38,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from score_calls import add_months, dedupe_calls, load_calls  # noqa: E402
 from sync_toss_trades import load_trades, positions as trade_positions  # noqa: E402
+from record_deferral import active_deferrals, badge as deferral_badge, load_deferrals  # noqa: E402
 
 for _stream in (sys.stdout, sys.stderr):
     try:
@@ -215,16 +217,20 @@ def _link(c: dict) -> str:
     return f"[{Path(rel).name}]({rel})"
 
 
-def _reason(c: dict, n: int = 90) -> str:
+def _reason(c: dict, n: int = 90, defer: dict | None = None) -> str:
+    """판단 사유 칸. 실행 보류 메모가 살아 있으면 그 줄을 **맨 앞에, 자르지 않고** 붙인다 —
+    "왜 아직 안 돌렸나"가 옛 사유보다 먼저 읽혀야 한다(tools/record_deferral.py)."""
     r = str(c.get("reason") or "").strip()
-    if not r:
-        return ""
-    return _esc(r if len(r) <= n else r[:n].rstrip() + "…")
+    out = _esc(r if len(r) <= n else r[:n].rstrip() + "…") if r else ""
+    if defer:
+        out = deferral_badge(defer) + ("<br>" + out if out else "")
+    return out
 
 
 # ── 표 ──────────────────────────────────────────────────────────────────
 
-def render_positions(groups: dict[str, dict], positions: dict[str, dict]) -> str:
+def render_positions(groups: dict[str, dict], positions: dict[str, dict], defer: dict[str, dict] | None = None) -> str:
+    defer = defer or {}
     rows = [
         AUTO_NOTE,
         "",
@@ -242,14 +248,15 @@ def render_positions(groups: dict[str, dict], positions: dict[str, dict]) -> str
         lead = g["active"][0]
         rows.append(
             f"| **{t}** | {p['first']} | {_money(avg)} · {qty} | {_verdict(g)}{_held_mismatch(g)} | {_tier(lead, False)} | "
-            f"{_ladder(lead)} | {_no_chase(lead)} | {_health(g)} | {_reason(lead)} | {_link(lead)} |"
+            f"{_ladder(lead)} | {_no_chase(lead)} | {_health(g)} | {_reason(lead, defer=defer.get(t))} | {_link(lead)} |"
         )
     if len(rows) == 4:
         rows.append("| — | (보유 없음) | | | | | | | | |")
     return "\n".join(rows)
 
 
-def render_watchlist(groups: dict[str, dict], positions: dict[str, dict]) -> str:
+def render_watchlist(groups: dict[str, dict], positions: dict[str, dict], defer: dict[str, dict] | None = None) -> str:
+    defer = defer or {}
     watch, other, excluded = [], [], []
     for t in sorted(groups):
         if t in positions:
@@ -277,7 +284,7 @@ def render_watchlist(groups: dict[str, dict], positions: dict[str, dict]) -> str
         rows.append(
             f"| **{t}** | {_verdict(g)} | {_money(lead.get('priceAtCall'))} | {_tier(lead, True)} | "
             f"{_ladder(lead)} | {_no_chase(lead)} | {_money(fv) if fv else '—'} | {_health(g)} | "
-            f"{_reason(lead)} | {_link(lead)} |"
+            f"{_reason(lead, defer=defer.get(t))} | {_link(lead)} |"
         )
     if not watch:
         rows.append("| — | (관망 논제 없음) | | | | | | | | |")
@@ -301,7 +308,7 @@ def render_watchlist(groups: dict[str, dict], positions: dict[str, dict]) -> str
             lead = g["active"][0]
             rows.append(
                 f"| **{t}** | {_verdict(g)} | {_money(lead.get('priceAtCall'))} | {_health(g)} | "
-                f"{_reason(lead)} | {_link(lead)} |"
+                f"{_reason(lead, defer=defer.get(t))} | {_link(lead)} |"
             )
     return "\n".join(rows)
 
@@ -329,12 +336,14 @@ def replace_block(md: str, name: str, body: str) -> str:
     return pat.sub(lambda _: f"{begin}\n{body}\n{end}", md, count=1)
 
 
-def render(md: str, calls: list[dict], today: date, trades: list[dict] | None = None) -> str:
+def render(md: str, calls: list[dict], today: date, trades: list[dict] | None = None,
+           deferrals: list[dict] | None = None) -> str:
     # 토스 체결이 있으면 그것이 보유의 출처다. 없으면(동기화 전·토스 미연결) 손으로 쓴 매매 로그.
     positions = trade_positions(trades) if trades else parse_positions(md)
     groups = group_theses(calls, today)
-    md = replace_block(md, "positions", render_positions(groups, positions))
-    md = replace_block(md, "watchlist", render_watchlist(groups, positions))
+    defer = active_deferrals(deferrals or [], calls, today)
+    md = replace_block(md, "positions", render_positions(groups, positions, defer))
+    md = replace_block(md, "watchlist", render_watchlist(groups, positions, defer))
     if trades and "<!-- auto:fills:begin -->" in md:
         md = replace_block(md, "fills", render_fills(trades))
     return md
@@ -348,7 +357,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{TRACK_RECORD} 없음 — 건너뜀")
         return 0
     old = TRACK_RECORD.read_text(encoding="utf-8")
-    new = render(old, load_calls(), date.today(), load_trades())
+    new = render(old, load_calls(), date.today(), load_trades(), load_deferrals())
     if new == old:
         print("track-record.md 표: 변경 없음")
         return 0
