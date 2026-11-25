@@ -71,7 +71,7 @@ const agg = aggregate([
   // 벤치마크 결측 — 분모에서 빠져야 한다.
   mk({ id: "c", call: "buy", returnPct: 12 }),
   // 진행중은 확정이 아니라 분모에서 빠진다.
-  mk({ id: "d", status: "진행중", returnPct: 50, ...scoreBenchmark({ call: "hold", returnPct: 50 }, 8) }),
+  mk({ id: "d", status: "진행중", horizonElapsed: false, returnPct: 50, ...scoreBenchmark({ call: "hold", returnPct: 50 }, 8) }),
 ]);
 
 check("벤치마크 분모 = 결측·진행중 제외", agg.benchmarkResolvedCount, 2);
@@ -101,12 +101,23 @@ check("전부 적중 → 기회비용 0", aggWin.holdOpportunityCostAvgPct, 0);
 check("전부 적중 → 순수치 음수 = (-13 + -8)/2", aggWin.holdNetExcessAvgPct, -10.5);
 check("전부 적중 → 뒤처짐 0건", aggWin.holdLaggingCount, 0);
 
+// 조기 터치 hold (2026-11-24) — 호라이즌 전에 터치돼 '적중'인 hold 는 확정 적중률에 넣지 않는다.
+// 미터치는 호라이즌이 끝나야 확정되므로, 섞으면 적중만 모인다(실측 13/13 = 100% 착시).
+const aggEarly = aggregate([
+  mk({ id: "e1", call: "hold", status: "적중", horizonElapsed: false, returnPct: -12, ...scoreBenchmark({ call: "hold", returnPct: -12 }, 2) }),
+  mk({ id: "e2", call: "avoid", status: "적중", horizonElapsed: false, horizonMonths: null, directionHit: true, returnPct: -3 }),
+]);
+check("조기 터치 hold 는 확정 분모에서 빠진다", aggEarly.resolvedCount, 1);
+check("조기 터치 hold 1건 집계", aggEarly.earlyTouchHoldCount, 1);
+check("조기 터치 hold 는 확정 관망 0건", aggEarly.holdResolvedCount, 0);
+check("조기 터치 hold 는 진행중(잠정) 관망으로", aggEarly.inProgressHoldCount, 1);
+
 if (failures.length > 0) {
   console.error(`❌ 벤치마크 채점 실패 (${failures.length}건):`);
   for (const f of failures) console.error("  - " + f);
   process.exit(1);
 }
-console.log("✅ 벤치마크 대비 채점 통과 (25 케이스)");
+console.log("✅ 벤치마크 대비 채점 통과 (29 케이스)");
 
 // ── 중복 접기 (TASK-104) ─────────────────────────────────────────────
 // 같은 id(티커-날짜-스킬)만 접는다. 같은 날 **다른 스킬**의 콜은 서로 다른 판단이므로

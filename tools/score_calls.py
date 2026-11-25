@@ -12,8 +12,8 @@
   - 적중률은 표본이 작을 때 규율 신호일 뿐 — 신뢰구간·표본수 함께 표기.
 
 사용법:
-    python tools/score_calls.py            # 표로 출력
-    python tools/score_calls.py --json     # 기계 판독용 JSON
+    python3 tools/score_calls.py            # 표로 출력
+    python3 tools/score_calls.py --json     # 기계 판독용 JSON
 """
 from __future__ import annotations
 
@@ -36,6 +36,9 @@ for _stream in (sys.stdout, sys.stderr):
 REPO_ROOT = Path(__file__).resolve().parent.parent
 LEDGER = REPO_ROOT / "data" / "calls.jsonl"
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sync_toss_trades import held_on, load_trades  # noqa: E402
+
 DAYS_PER_MONTH = 30.44
 
 # 방향 판정의 '의미 있는 움직임' 문턱(%). keep 은 하방만, hold 는 양방향으로 본다.
@@ -45,6 +48,9 @@ DRIFT_TOLERANCE_PCT = 10
 # horizon 미명시 콜의 최소 확정 대기일(TASK-44). 콜 당일 하루 등락으로 즉시 확정돼
 # 트랙레코드가 오염되는 것을 막는다. dashboard/lib/calls.ts 의 MIN_RESOLVE_DAYS 와 같아야 한다.
 MIN_RESOLVE_DAYS = 30
+
+# 호라이즌 없는 avoid 의 기본 호라이즌(개월). dashboard/lib/calls.ts 와 같아야 한다.
+AVOID_DEFAULT_HORIZON_MONTHS = 12
 
 # 기회비용 채점의 기준선(TASK-100). "안 샀으면 그 돈이 있었을 곳"은 현금이 아니라 시장이다.
 # dashboard/lib/calls.ts 의 BENCHMARK_TICKER 와 같아야 한다.
@@ -180,6 +186,10 @@ def score_call(call: dict, now_price: float | None, today: date,
     # 0 은 유효한 horizon 이므로 truthiness 대신 명시적 None 검사(TASK-44).
     if not isinstance(horizon_months, (int, float)) or isinstance(horizon_months, bool):
         horizon_months = None
+    # 회피(avoid)는 호라이즌이 없으면 12개월로 본다(2026-11-24). 없으면 30일 뒤부터 매일 현재가로
+    # 재판정돼 확정 결과가 주가 따라 뒤집힌다 — 12개월 종료일 종가로 동결한다.
+    if horizon_months is None and call_type == "avoid":
+        horizon_months = AVOID_DEFAULT_HORIZON_MONTHS
     horizon_end = add_months(call_date, int(horizon_months)) if horizon_months is not None else None
     horizon_elapsed = bool(horizon_end and today >= horizon_end)
     horizon_progress = None
@@ -203,6 +213,10 @@ def score_call(call: dict, now_price: float | None, today: date,
         "targetErrorPct": None,
         "status": "unknown",       # 진행중 | 적중 | 빗나감 | unknown
         "invalidation": call.get("invalidation", []),
+        # 채점 표본 필터(scoring_sample)·체결확률 보정 집계가 쓰는 원장 값 — calls.ts ScoredCall 과 같다.
+        "recordedAt": call.get("recordedAt"),
+        "skill": call.get("skill"),
+        "target": call.get("target"),
     }
 
     if now_price is None or not isinstance(price_at, (int, float)) or price_at == 0:
@@ -384,9 +398,90 @@ def wilson_interval(hits: int, n: int, z: float = 1.96) -> tuple[float, float]:
     return (max(0.0, center - margin), min(1.0, center + margin))
 
 
+def scoring_sample(scored: list[dict], held=None) -> tuple[list[dict], dict]:
+    """적중률 집계에 넣을 **판단 단위** 표본을 고른다(2026-11-24). dashboard/lib/calls.ts scoringSample 과 같다.
+
+    원장은 append-only 라 고치지 않는다 — 대신 집계 직전에 세 가지를 뺀다(빠진 콜엔 `scoringExcluded`):
+      autoHit   hold 인데 밴드 상단 ≥ 시점가. 기록 즉시 '터치=적중'이라 판단이 채점되지 않는다
+                (2026-10-02·10-23 NVDA).
+      heldHold  hold 인데 콜 시점에 토스 체결상 보유 중이었다. hold 는 '미보유·진입 대기'를 예측하므로
+                보유 중이면 예측 자체가 성립하지 않는다(2026-10-27 동기화 이전 21건).
+      duplicate 같은 종목·같은 날·같은 콜을 여러 스킬이 반복 기록한 것. 체크리스트→투자팀→논제추적을
+                이어 돌리면 같은 판단이 3번 세어져 분모가 부풀고 신뢰구간이 과신된다.
+                기록 시각이 가장 늦은 1건을 대표로 남긴다.
+    🔴 콜 목록·논제 충돌 판정에는 그대로 둔다 — 같은 날 다른 스킬의 불일치는 그쪽의 재료다.
+    held: (ticker, date) -> bool. None 이면 heldHold 판정을 건너뛴다(체결 내역 없음).
+    """
+    counts = {"duplicate": 0, "autoHit": 0, "heldHold": 0}
+    for s in scored:
+        s.pop("scoringExcluded", None)
+    valid = []
+    for s in scored:
+        high = (s.get("target") or {}).get("high")
+        pa = s.get("priceAtCall")
+        reason = None
+        if s.get("call") == "hold":
+            if isinstance(high, (int, float)) and isinstance(pa, (int, float)) and high >= pa:
+                reason = "autoHit"
+            elif held is not None and held(s.get("ticker") or "", s.get("date") or ""):
+                reason = "heldHold"
+        if reason:
+            s["scoringExcluded"] = reason
+            counts[reason] += 1
+        else:
+            valid.append(s)
+    rep: dict[tuple, dict] = {}
+    for s in valid:
+        key = ((s.get("ticker") or "").upper(), s.get("date"), s.get("call"))
+        prev = rep.get(key)
+        if prev is None or (s.get("recordedAt") or "") >= (prev.get("recordedAt") or ""):
+            rep[key] = s
+    keep = {id(v) for v in rep.values()}
+    sample = []
+    for s in valid:
+        if id(s) in keep:
+            sample.append(s)
+        else:
+            s["scoringExcluded"] = "duplicate"
+            counts["duplicate"] += 1
+    return sample, counts
+
+
+def fill_calibration(scored: list[dict]) -> dict:
+    """체결확률(fillProbability) 사후 보정 — 기록한 확률이 실제 터치 빈도와 맞았나(Brier).
+
+    🔴 **호라이즌이 끝난 hold 만** 쓴다. 터치된 콜은 즉시 확정되고 안 닿은 콜은 호라이즌이 끝나야
+    확정되므로, 확정된 것만 모으면 표본이 적중 쪽으로 기운다. 둘 다 결과가 난 콜만 공정하다.
+    """
+    rows = []
+    for s in scored:
+        p = (s.get("target") or {}).get("fillProbability")
+        if (s.get("call") == "hold" and isinstance(p, (int, float)) and not isinstance(p, bool)
+                and s.get("horizonElapsed") and s.get("directionHit") is not None):
+            rows.append((p / 100.0, 1.0 if s["directionHit"] else 0.0))
+    if not rows:
+        return {"n": 0, "brier": None, "predictedPct": None, "actualPct": None}
+    n = len(rows)
+    return {
+        "n": n,
+        "brier": sum((p - y) ** 2 for p, y in rows) / n,
+        "predictedPct": sum(p for p, _ in rows) / n * 100,
+        "actualPct": sum(y for _, y in rows) / n * 100,
+    }
+
+
 def aggregate(scored: list[dict]) -> dict:
-    """확정(horizon 경과 or horizon 없이 최소 대기일 경과) 콜 기준 방향 적중률 집계."""
-    resolved = [s for s in scored if s["status"] in ("적중", "빗나감")]
+    """확정(horizon 경과 or horizon 없이 최소 대기일 경과) 콜 기준 방향 적중률 집계.
+
+    입력은 scoring_sample 을 거친 표본이어야 한다(중복·무효 콜이 빠진 판단 단위)."""
+    # 🔴 hold 는 **호라이즌이 끝난 것만** 확정 표본에 넣는다(2026-11-24). 터치는 즉시 '적중'으로
+    # 확정되지만 미터치는 호라이즌이 끝나야 '빗나감'이 되므로, 확정 hold 를 그대로 세면 적중만 모인다
+    # (실측: 확정 23건 전부가 호라이즌 전 — 적중률 100% · '기다린 이득 −9.4pp' 둘 다 착시였다).
+    # 조기 터치 hold 는 아래 진행중(잠정) 관망 집계로 보낸다. 콜 상태 표시('적중')는 그대로다.
+    early_touch = [s for s in scored
+                   if s.get("call") == "hold" and s["status"] == "적중" and not s.get("horizonElapsed")]
+    resolved = [s for s in scored if s["status"] in ("적중", "빗나감")
+                and not (s.get("call") == "hold" and not s.get("horizonElapsed"))]
     hits = sum(1 for s in resolved if s["directionHit"] is True)
     n = len(resolved)
     lo, hi = wilson_interval(hits, n)
@@ -403,7 +498,8 @@ def aggregate(scored: list[dict]) -> dict:
                   if isinstance(s.get("opportunityCostPct"), (int, float))]
     # 진행중 관망의 **잠정** 기회비용 — 호라이즌 12~24M 을 다 기다리면 편향을 못 본다.
     running_hold = [s for s in scored
-                    if s.get("call") == "hold" and s.get("status") == "진행중"
+                    if s.get("call") == "hold" and not s.get("horizonElapsed")
+                    and s.get("status") in ("진행중", "적중")
                     and isinstance(s.get("opportunityCostPct"), (int, float))]
     running_costs = [s["opportunityCostPct"] for s in running_hold]
     # 부호 있는 순 초과수익 — 위 기회비용은 적중을 0 으로 깎아 평균이 항상 >=0 이다.
@@ -437,6 +533,9 @@ def aggregate(scored: list[dict]) -> dict:
         # 전자는 개별 논제 문제, 후자라야 프로세스 편향이라 처방이 정반대다.
         "holdLaggingCount": sum(1 for v in hold_excesses if v > 0),
         "inProgressHoldLaggingCount": sum(1 for v in running_excesses if v > 0),
+        "fillCalibration": fill_calibration(scored),
+        # 호라이즌 전에 터치된 관망 — 체결은 일어났지만 '관망이 옳았나'는 아직 모른다.
+        "earlyTouchHoldCount": len(early_touch),
     }
 
 
@@ -492,6 +591,19 @@ def print_table(scored: list[dict], agg: dict) -> None:
     _hold_line("진행중(잠정)", agg.get("inProgressHoldNetExcessAvgPct"),
                agg.get("inProgressHoldOpportunityCostAvgPct"),
                agg.get("inProgressHoldCount"), agg.get("inProgressHoldLaggingCount"))
+    if agg.get("earlyTouchHoldCount"):
+        print(f"호라이즌 전 터치된 관망 {agg['earlyTouchHoldCount']}건은 확정 적중률에서 뺐다 "
+              "(미터치는 호라이즌이 끝나야 확정되므로 섞으면 적중만 모인다) — 진행중(잠정)에 포함")
+    ex = agg.get("sampleExclusions") or {}
+    if any(ex.values()):
+        print(f"집계 제외: 중복 판단 {ex.get('duplicate', 0)} · 즉시적중 관망 {ex.get('autoHit', 0)} · "
+              f"보유 중 관망 {ex.get('heldHold', 0)} (원장은 그대로 — 표본에서만 뺌)")
+    fc = agg.get("fillCalibration") or {}
+    if fc.get("n"):
+        print(f"체결확률 보정({fc['n']}건): 예측 평균 {fc['predictedPct']:.0f}% vs 실제 터치 {fc['actualPct']:.0f}% "
+              f"· Brier {fc['brier']:.3f} (0 이 완벽 · 0.25 는 동전 던지기)")
+    else:
+        print("체결확률 보정: 호라이즌이 끝난 관망 콜이 아직 없음")
     if agg["smallSample"]:
         print("⚠️ 표본이 작습니다(<10). 적중률은 성과가 아니라 규율 신호로만 해석하세요.")
 
@@ -528,7 +640,12 @@ def main() -> None:
         sc.update(score_benchmark(sc.get("call"), sc.get("returnPct"), bm_by_date[d]))
         scored.append(sc)
 
-    agg = aggregate(scored)
+    # 판단 단위 표본(중복·무효 콜 제외) — 보유 여부는 토스 체결 내역으로 판정한다.
+    trades = load_trades()
+    held = (lambda t, d: held_on(trades, t, d)) if trades else None
+    sample, excluded = scoring_sample(scored, held)
+    agg = aggregate(sample)
+    agg["sampleExclusions"] = excluded
 
     if args.json:
         print(json.dumps({"calls": scored, "aggregate": agg}, ensure_ascii=False, indent=2))

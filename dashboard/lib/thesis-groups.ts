@@ -18,6 +18,7 @@
 // node 로 직접 돌리는 테스트가 있어 값 import 는 확장자를 붙인다(lib/*.test.ts 규약).
 import type { ScoredCall, CallType } from "./calls";
 import { nextOpenTranchePrice, parseTranches, pricedTranches, topTranchePrice } from "./tranche.ts";
+import { sellTrigger } from "./redline.ts";
 
 /** 종목의 최신 판단보다 이 일수를 넘게 앞선 다른 스킬의 콜은 대체된 것으로 본다(TASK-170). */
 export const SUPERSEDE_DAYS = 7;
@@ -459,6 +460,54 @@ export function lowHealthStreak(
     .map(([date, v]) => ({ date, health: v.health }));
   if (recent.length < LOW_HEALTH_STREAK) return null;
   return recent.every((v) => v.health <= LOW_HEALTH_MAX) ? { values: recent } : null;
+}
+
+/** 보유 종목 처방에서 '약해졌다'로 보는 건강도 상한(2026-11-24). 제외 규칙(LOW_HEALTH_MAX=4)보다 한 단계 이르다. */
+export const WEAK_HEALTH_MAX = 5;
+
+export type HoldingAction = "sell" | "trim" | "freeze" | "hold" | "review";
+
+/**
+ * 보유 종목 처방 — 건강도와 **주가 vs 내재가치**를 함께 본다(2026-11-24).
+ *
+ * 같은 건강도 5라도 주가가 아직 가치 위면 더 빠질 여지만 남았고(감량), 이미 가치 아래로
+ * 빠졌으면 시장이 약화분 이상을 반영했다(바닥 투매 금지 → 증액만 중단). 건강도 하나로
+ * 팔면 그 둘을 구분하지 못한다. 레드라인·회피 판단은 가격과 무관하게 매도다.
+ *
+ *  - 회피(avoid) 판단이 살아있음 · 레드라인 근거가 미충족 → sell
+ *  - 건강도 ≤ WEAK_HEALTH_MAX · 현재가 ≥ 내재가치 → trim
+ *  - 건강도 ≤ WEAK_HEALTH_MAX · 현재가 < 내재가치 → freeze
+ *  - 건강도 ≥ 6 → hold
+ *  - 건강도 또는 (약화 시) 내재가치가 없음 → review (판정 불가 — 지어내지 않는다)
+ *
+ * 🔴 미보유면 null — 관찰 논제의 같은 개념은 '제외'(isExcluded)다.
+ * 내재가치는 fairValue 만 쓴다. buy/keep 의 도달 목표가(target.high)는 오늘 가치가 아니다.
+ */
+export function holdingAction(
+  g: { active: ScoredCall[]; history: ScoredCall[] },
+  held: boolean,
+  health: number | null,
+): { action: HoldingAction; why: string } | null {
+  if (!held) return null;
+  const lead = g.active[0] ?? g.history[0];
+  if (!lead) return null;
+  if (lead.call === "avoid") return { action: "sell", why: `최신 판단이 회피(avoid) — ${lead.skill} ${lead.date}` };
+  // 레드라인 판별은 redline.ts — 'RL' 표기와 "…발동 | 미정" 처럼 상태를 잘못 적은 줄도 잡는다(2026-11-24 NVDA).
+  const fired = g.active.flatMap((c) => c.healthChecks ?? []).find(sellTrigger);
+  if (fired) return { action: "sell", why: `레드라인 발동·붕괴 — ${fired.cond}` };
+  if (health == null) return { action: "review", why: "건강도 미기록 — 판정 불가" };
+  if (health > WEAK_HEALTH_MAX) return { action: "hold", why: `건강도 ${health}/10 — 논제 유지` };
+  const t = groupTarget(g);
+  const iv = t?.source === "fairValue" ? t.price : null;
+  const now = lead.priceNow;
+  if (iv == null || now == null || now <= 0) {
+    return { action: "review", why: `건강도 ${health}/10 · 내재가치 미기록 — 재평가로 내재가치부터 산출` };
+  }
+  const pct = ((now - iv) / iv) * 100;
+  const rel = `현재가가 내재가치 $${iv.toFixed(0)}의 ${pct >= 0 ? "+" : ""}${pct.toFixed(0)}%`;
+  return now >= iv
+    ? { action: "trim", why: `건강도 ${health}/10 · ${rel} — 약해지는데 할인도 없다` }
+    : { action: "freeze", why: `건강도 ${health}/10 · ${rel} — 이미 가치 아래라 투매하지 않고 증액만 멈춘다` };
 }
 
 export function groupTheses(calls: ScoredCall[]): ThesisGroup[] {

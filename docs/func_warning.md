@@ -16,7 +16,7 @@
 
 ### 사이트 접근 차단 사전 점검 도구 추가 ✅
 
-[T3] `tools/site_preflight.py` 신설 — [A1] `/industry-research`, [A2] `/industry-funnel`, [A3] `/quality-screen`, [B1] `/earnings-team` 4개 Skill의 실행 0단계에 사전 접근 점검을 삽입. macrotrends, Seeking Alpha, WSJ, finviz 등 차단 가능 사이트를 HTTP 상태 코드로 사전 확인하고, 차단 시 대체 소스를 즉시 안내한다. (`/investment-research`는 폐지되어 `/investment-team`으로 통합됨 — `/investment-team`은 site_preflight 적용 대상이 아니다.)
+[T3] `tools/site_preflight.py` 신설 — [A1] `/industry-research`, [A2] `/industry-funnel`, [A3] `/quality-screen`(2026-10-26 폐지 → 퍼널 1.5단계 `quality_screen_batch.py`, SEC XBRL 이라 점검 불필요), [B1] `/earnings-team` 4개 Skill의 실행 0단계에 사전 접근 점검을 삽입. macrotrends, Seeking Alpha, finviz 등(WSJ 계열은 2026-08-06 완전 차단 확인 — 사용 금지) 차단 가능 사이트를 HTTP 상태 코드로 사전 확인하고, 차단 시 대체 소스를 즉시 안내한다. (`/investment-research`는 폐지되어 `/investment-team`으로 통합됨 — `/investment-team`은 site_preflight 적용 대상이 아니다.)
 
 ### 대시보드 가이드 플로우에 CLI 필수 경고 추가 ✅
 
@@ -60,7 +60,7 @@
 | finviz 스크리닝 제한 | finviz.com Elite가 아니면 일부 필터 제한 → 1단계 후보 풀에서 중소형 니치 종목이 처음부터 누락될 수 있음 | 🔶 부분 완화됨 — `skills/industry-funnel.md` 1.2에 SEC EDGAR SIC 코드 전체 스캔(거래대금·시총 기준 없이 등록된 전체 상장사 조회, Elite 불필요) 추가, ETF 다변화·stockanalysis/Yahoo Screener 교차검증·정성 키워드 검색·SEC 13F 참고 보강도 유지 |
 | 종목 누락 | 소형주나 ADR 종목은 WebSearch에서 자동으로 누락될 수 있음 | 🔶 부분 완화됨 — SIC 코드 전체 스캔으로 소형주 누락은 크게 줄었으나, ADR은 다수가 10-K 대신 20-F 제출이라 `type=20-F` 추가 조회로도 일부 잔존 (5.4에 명시 기재) |
 
-### [A3] `/quality-screen`
+### [A3] ~~`/quality-screen`~~ (2026-10-26 폐지 — 아래는 이력)
 
 | 위험 | 내용 | 상태 |
 |------|------|------|

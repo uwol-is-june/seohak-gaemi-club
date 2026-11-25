@@ -10,7 +10,7 @@ thesis-tracker 스킬이 buy/hold/avoid 판정을 낼 때 이 도구로 콜을 �
   - append-only. 같은 id가 이미 있어도 이전 줄을 덮어쓰지 않고 새 줄을 추가한다(이력 보존).
 
 사용법:
-    python tools/record_call.py \
+    python3 tools/record_call.py \
         --ticker AAPL --skill investment-checklist \
         --report reports/AAPL/AAPL-checklist-20260723.md \
         --call buy --conviction "★★★★☆" \
@@ -19,11 +19,11 @@ thesis-tracker 스킬이 buy/hold/avoid 판정을 낼 때 이 도구로 콜을 �
         --invalidation "ROE < 15% 2분기 연속"
 
     # 목표가 없는 방향-only 콜(예: 단순 회피):
-    python tools/record_call.py --ticker XYZ --skill investment-checklist --call avoid
+    python3 tools/record_call.py --ticker XYZ --skill investment-checklist --call avoid
 
     # 관망(hold) 콜 — 진입 밴드가 있으면 체결확률이 필수다(TASK-99):
     python3 tools/fill_probability.py --ticker CEG --target 185 --horizon-months 24
-    python tools/record_call.py --ticker CEG --skill thesis-tracker --call hold \
+    python3 tools/record_call.py --ticker CEG --skill thesis-tracker --call hold \
         --tier T2 --required-mos 15 \
         --target-low 148 --target-high 185 --horizon-months 24 \
         --fill-probability 0 --low-fill-plan catalyst-wait
@@ -48,6 +48,10 @@ for _stream in (sys.stdout, sys.stderr):
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 LEDGER = REPO_ROOT / "data" / "calls.jsonl"
+TRADES = REPO_ROOT / "data" / "trades.jsonl"  # 토스 체결 — 보유 중 hold 게이트(7)
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sync_toss_trades import held_on  # noqa: E402
 
 # 콜은 '포지션'이 아니라 '예측'이다. keep(보유 유지)과 hold(관망)는 정반대를 예측하므로
 # 절대 섞어 쓰지 않는다 — keep 은 "이미 갖고 있고 안 떨어진다", hold 는 "아직 안 샀고 내려오길 기다린다".
@@ -58,6 +62,8 @@ VALID_TIERS = ("T1", "T2", "T3")
 
 # 체결확률 임계값 — 이 아래면 밴드가 실행 계획이 아니라 장식이다(TASK-99).
 LOW_FILL_THRESHOLD = 25.0
+# 호라이즌 없는 avoid 의 기본값(개월) — tools/score_calls.py · dashboard/lib/calls.ts 와 같다.
+AVOID_DEFAULT_HORIZON_MONTHS = 12
 # 장식 밴드일 때 반드시 택해야 하는 대응. 셋 다 아니면 그 밴드는 기록하지 않는다.
 VALID_LOW_FILL_PLANS = ("starter", "catalyst-wait", "widen-horizon")
 
@@ -182,6 +188,32 @@ HEALTH_CHECK_STATUS = {
 }
 
 
+# 레드라인 근거 판별(2026-11-24) — dashboard/lib/redline.ts 와 같은 규칙.
+# 2026-11-18 NVDA: 정성 레드라인 "Huang 이탈"이 실제 발동했는데 근거 칸을 '미정'으로 적어
+# 대시보드 처방이 매도가 아니라 '증액 중단'으로 떴고, 건강도도 공식(−5)과 달리 4로 남았다.
+REDLINE_COND_RE = re.compile(r"레드라인|(?<![A-Za-z])RL\d*(?![A-Za-z])")
+# "미발동" · "0 발동" · "0건 발동" · "0/7 발동" 은 발동이 아니다.
+NOT_FIRED_RE = re.compile(r"미발동|(?<![\d/])0\s*(?:건|개|/\s*\d+)?\s*발동")
+# 레드라인이 하나라도 발동하면 건강도 상한 — skills/thesis-tracker.md B6 표("1–2 = 레드라인 발동").
+REDLINE_HEALTH_CAP = 2.0
+
+
+def is_redline_cond(cond: str) -> bool:
+    return bool(REDLINE_COND_RE.search(cond or ""))
+
+
+def says_fired(cond: str) -> bool:
+    """문구가 '발동'을 말하는가(미발동·0건 발동 제외)."""
+    c = cond or ""
+    return "발동" in c and not NOT_FIRED_RE.search(c)
+
+
+def redline_fired(check: dict) -> bool:
+    """레드라인 근거가 발동 상태인가 — 상태가 미충족이거나, 문구가 발동을 말하면 발동이다."""
+    cond = check.get("cond", "")
+    return is_redline_cond(cond) and (check.get("status") == "unmet" or says_fired(cond))
+
+
 def parse_health_checks(raw: list[str] | None) -> list[dict] | None:
     """`--health-check "조건 | 상태"` 들을 [{cond, status}] 로. 형식이 틀리면 종료한다."""
     if not raw:
@@ -229,6 +261,8 @@ def build_call(args: argparse.Namespace) -> dict:
     if args.health is not None and health_checks is None:
         print("⚠️ 경고: --health 에 근거(--health-check)가 없습니다. 대시보드가 '왜 N/10인지'를\n"
               '   보여주지 못합니다. 조건마다 --health-check "조건 | 충족|미충족|미정" 을 넘기세요.')
+    _check_redline_gates(health_checks, args.health)
+    _check_held_gate(call, ticker, call_date, args.not_held)
 
     if args.fair_value is not None and args.fair_value <= 0:
         sys.exit(f"오류: --fair-value 는 양수(USD)여야 합니다: {args.fair_value}")
@@ -260,6 +294,11 @@ def build_call(args: argparse.Namespace) -> dict:
               f"   python3 tools/quality_tier.py {ticker} --moat {{★}} 로 판정해 함께 넘기세요.")
 
     validate_tranches(args.tranche)
+
+    # 회피(avoid)는 호라이즌 기본 12개월을 박제한다(2026-11-24) — 없으면 30일 뒤부터 매일 현재가로
+    # 재판정돼 결과가 뒤집힌다. 채점기도 같은 기본값을 쓰지만, 원장에 명시해야 화면·사람이 같은 값을 본다.
+    if call == "avoid" and args.horizon_months is None:
+        args.horizon_months = AVOID_DEFAULT_HORIZON_MONTHS
 
     fill = parse_fill_probability(args.fill_probability)
     low_fill_plan = args.low_fill_plan.strip().lower() if args.low_fill_plan else None
@@ -357,6 +396,13 @@ def _check_band_gates(
     high = target.get("high")
     horizon = target.get("horizonMonths")
 
+    # 게이트 6 (2026-11-24): 관망 밴드 상단이 현재가 이상이면 기록 즉시 '터치=적중'이 된다.
+    # NVDA 10-02($231 · 밴드 $296)·10-23($212 · $288)이 그렇게 채점 없이 적중으로 들어갔다.
+    # 현재가가 이미 밴드 안이면 그건 관망이 아니라 buy(스타터)다.
+    if call == "hold" and high is not None and price > 0 and high >= price:
+        sys.exit(f"""오류: `hold` 밴드 상단 ${high:,.2f} 가 현재가 ${price:,.2f} 이상입니다 — 기록 즉시 '적중'이 됩니다.
+  현재가가 이미 진입 구간이면 관망이 아니라 `buy`(1차 스타터)입니다. 진짜 관망이면 밴드를 현재가 아래로 다시 잡으세요.""")
+
     # 게이트 1: 관망 콜에 진입 밴드가 있으면 체결확률은 필수다.
     if call == "hold" and high is not None and fill is None:
         sys.exit(f"""오류: `hold` 콜에 진입 밴드가 있으면 --fill-probability 가 필수입니다.
@@ -398,6 +444,44 @@ def _check_band_gates(
    대시보드는 target.high 로 채점하고 사람은 1차를 읽습니다 — 두 값이 갈리면
    같은 종목이 화면과 문서에서 정반대로 보입니다(skills/quality-tier.md 2.5단계).
    1차 = 가장 먼저 닿는 가격이므로 보통 --target-high 와 같아야 합니다.""")
+
+
+def _check_redline_gates(checks: list[dict] | None, health: float | None) -> None:
+    """게이트 8·9 (2026-11-24): 발동한 레드라인을 '미정'으로 적거나, 발동했는데 건강도를 높게 두면 막는다.
+
+    2026-11-18 NVDA 검토가 둘 다였다 — 발동한 정성 레드라인을 '조건 7(미정)'으로 옮겨 적어
+    처방 칸이 매도로 뜨지 않았고, 건강도는 공식상 1인데 4로 남았다. 발동한 레드라인을 다른
+    조건으로 바꿔 적는 것은 재평가가 아니라 골대 이동이다(thesis-tracker.md "레드라인이 발동되면 바로 행동하라").
+    """
+    for k in checks or []:
+        if is_redline_cond(k["cond"]) and says_fired(k["cond"]) and k["status"] != "unmet":
+            sys.exit(f"""오류: 레드라인 근거가 '발동'이라고 적혀 있는데 상태가 '{k['status']}' 입니다: {k['cond']!r}
+  발동한 레드라인은 '미충족'으로 기록합니다(대시보드 처방이 그걸 보고 매도/재평가를 띄운다).
+  아직 확정이 아니면 문구에서 '발동'을 빼고 '감시'·'확인 대기'로 적으세요.""")
+    fired = [k for k in checks or [] if redline_fired(k)]
+    if fired and health is not None and health > REDLINE_HEALTH_CAP:
+        sys.exit(f"""오류: 레드라인이 발동했는데 --health {health:g} 입니다(상한 {REDLINE_HEALTH_CAP:g}).
+  건강도 = 10 − 붕괴×3 − 훼손×2 − 약화×1 − 레드라인×5 이고, 레드라인이 하나라도 발동하면
+  상한은 {REDLINE_HEALTH_CAP:g}점입니다(skills/thesis-tracker.md B6). 발동 근거: {fired[0]['cond']!r}""")
+
+
+def _check_held_gate(call: str, ticker: str, call_date: str, not_held: bool) -> None:
+    """게이트 7 (2026-11-24): 토스 체결상 보유 중인 종목에 hold(관망)를 남기지 않는다.
+
+    keep 과 hold 는 정반대를 예측한다. 2026-10-27 동기화 이전 원장에 보유 중 hold 가 21건
+    쌓였고(NVDA 05-14 매수 후 수개월), 그 콜들은 채점이 뒤집혀 있다. 동기화가 늦어 이미
+    판 종목이 보유로 잡히면 --not-held 로 넘기고 `python3 tools/sync_toss_trades.py` 를 돌린다.
+    """
+    if call != "hold" or not_held or not TRADES.exists():
+        return
+    try:
+        trades = [json.loads(l) for l in TRADES.read_text(encoding="utf-8").splitlines() if l.strip()]
+    except (OSError, ValueError):
+        return
+    if held_on(trades, ticker, call_date, inclusive=True):
+        sys.exit(f"""오류: {ticker} 는 토스 체결 기준 보유 중입니다 — `hold`(관망·미보유)가 아니라 `keep` 으로 기록하세요.
+  keep 과 hold 는 정반대를 예측합니다(CLAUDE.md). 증액 대기는 keep + --tranche(증액 래더)로 적습니다.
+  체결 내역이 오래됐다면 `python3 tools/sync_toss_trades.py` 후 다시 실행하거나 --not-held 로 넘기세요.""")
 
 
 def _check_external_gap(iv: float | None, ext: float | None, source: str | None,
@@ -481,6 +565,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="buy(매수) | keep(보유 유지) | hold(관망·진입 대기) | avoid(회피)",
     )
     ap.add_argument("--date", help="콜 시점 YYYY-MM-DD (기본: 오늘)")
+    ap.add_argument("--not-held", action="store_true",
+                    help="체결 내역(data/trades.jsonl)이 오래돼 보유로 잘못 잡힐 때만 — 보유 중 hold 게이트(7)를 건너뛴다")
     ap.add_argument("--report", help="근거 보고서 경로 (예: reports/AAPL/AAPL-checklist-20260723.md)")
     ap.add_argument("--conviction", help="확신도/신뢰도 (예: ★★★★☆)")
     ap.add_argument("--health", type=float, default=None,

@@ -13,6 +13,7 @@ import {
   cumulativeSeries,
   extractCautions,
   groupStats,
+  pairedStats,
   labHealth,
   parseLabRows,
   scoreLabCall,
@@ -335,7 +336,7 @@ export async function GET() {
         .map((r) => (r.kind === "call" ? scored.find((c) => c.id === r.id) ?? r : r))
         .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)),
       controls,
-      stats: { lab: groupStats(picks), control: groupStats(controls) },
+      stats: { lab: groupStats(picks), control: groupStats(controls), paired: pairedStats(picks, controls) },
       series: cumulativeSeries(picks, controls, closesByTicker, spy, today),
     },
     { headers: NO_STORE }

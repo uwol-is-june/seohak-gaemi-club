@@ -55,7 +55,7 @@
       }
     },
     {
-      "name": "avoid-down-40d → 적중",
+      "name": "avoid-down-40d → 진행중(호라이즌 없는 avoid 는 12M)",
       "call": {
         "id": "c4",
         "ticker": "X",
@@ -67,8 +67,9 @@
       "priceNow": 90,
       "today": "2026-07-24",
       "expect": {
-        "status": "적중",
-        "directionHit": true
+        "status": "진행중",
+        "directionHit": true,
+        "horizonMonths": 12
       }
     },
     {
@@ -402,6 +403,40 @@
         "directionHit": false,
         "lowestSinceCall": 125
       }
+    },
+    {
+      "name": "avoid-no-horizon 12M 경과 → 종료일 종가로 동결 판정",
+      "call": {
+        "id": "c4",
+        "ticker": "X",
+        "date": "2025-06-14",
+        "skill": "s",
+        "call": "avoid",
+        "priceAtCall": 100
+      },
+      "priceNow": 130,
+      "today": "2026-07-24",
+      "expect": {
+        "status": "적중",
+        "directionHit": true,
+        "horizonMonths": 12,
+        "evalPrice": 80,
+        "frozenAt": "2026-06-14"
+      },
+      "path": [
+        [
+          "2025-12-01",
+          95
+        ],
+        [
+          "2026-06-12",
+          80
+        ],
+        [
+          "2026-06-20",
+          130
+        ]
+      ]
     }
   ],
   "_dedupeComment": "중복 접기 파리티(TASK-139). 키는 id + call — 같은 날 같은 스킬이 hold 뒤에 buy 를 내도 hold 는 채점 대상으로 남는다. expect 는 남는 줄의 [id, call, priceAtCall] 목록(순서 무관).",
@@ -531,6 +566,176 @@
           222
         ]
       ]
+    }
+  ],
+  "_sampleComment": "채점 표본 필터 파리티(2026-11-24) — tools/score_calls.py scoring_sample ↔ dashboard/lib/calls.ts scoringSample. held 는 보유 중인 [ticker, 콜 날짜] 목록. expect.kept 는 표본에 남는 id, expect.excluded 는 {id: 사유}.",
+  "sampleCases": [
+    {
+      "name": "같은 종목·날짜·콜을 세 스킬이 기록 → 최신 1건",
+      "calls": [
+        {
+          "id": "A-20261026-investment-checklist",
+          "ticker": "A",
+          "date": "2026-10-26",
+          "skill": "investment-checklist",
+          "call": "hold",
+          "priceAtCall": 100,
+          "recordedAt": "2026-10-26T01:00:00Z",
+          "target": {
+            "high": 80
+          }
+        },
+        {
+          "id": "A-20261026-investment-team",
+          "ticker": "A",
+          "date": "2026-10-26",
+          "skill": "investment-team",
+          "call": "hold",
+          "priceAtCall": 100,
+          "recordedAt": "2026-10-26T02:00:00Z",
+          "target": {
+            "high": 81
+          }
+        },
+        {
+          "id": "A-20261026-thesis-tracker",
+          "ticker": "A",
+          "date": "2026-10-26",
+          "skill": "thesis-tracker",
+          "call": "hold",
+          "priceAtCall": 100,
+          "recordedAt": "2026-10-26T03:00:00Z",
+          "target": {
+            "high": 81
+          }
+        }
+      ],
+      "held": [],
+      "expect": {
+        "kept": [
+          "A-20261026-thesis-tracker"
+        ],
+        "excluded": {
+          "A-20261026-investment-checklist": "duplicate",
+          "A-20261026-investment-team": "duplicate"
+        }
+      }
+    },
+    {
+      "name": "같은 날 다른 콜(hold vs buy)은 각자 남는다",
+      "calls": [
+        {
+          "id": "B-20261002-thesis-tracker",
+          "ticker": "B",
+          "date": "2026-10-02",
+          "skill": "thesis-tracker",
+          "call": "hold",
+          "priceAtCall": 100,
+          "recordedAt": "2026-10-02T01:00:00Z",
+          "target": {
+            "high": 90
+          }
+        },
+        {
+          "id": "B-20261002-thesis-tracker-buy",
+          "ticker": "B",
+          "date": "2026-10-02",
+          "skill": "thesis-tracker-buy",
+          "call": "buy",
+          "priceAtCall": 100,
+          "recordedAt": "2026-10-02T02:00:00Z"
+        }
+      ],
+      "held": [],
+      "expect": {
+        "kept": [
+          "B-20261002-thesis-tracker",
+          "B-20261002-thesis-tracker-buy"
+        ],
+        "excluded": {}
+      }
+    },
+    {
+      "name": "밴드 상단 ≥ 시점가 hold 는 즉시적중이라 제외",
+      "calls": [
+        {
+          "id": "C-20261002-thesis-tracker",
+          "ticker": "C",
+          "date": "2026-10-02",
+          "skill": "thesis-tracker",
+          "call": "hold",
+          "priceAtCall": 230.86,
+          "recordedAt": "2026-10-02T01:00:00Z",
+          "target": {
+            "high": 296
+          }
+        },
+        {
+          "id": "C-20261010-thesis-tracker",
+          "ticker": "C",
+          "date": "2026-10-10",
+          "skill": "thesis-tracker",
+          "call": "hold",
+          "priceAtCall": 230,
+          "recordedAt": "2026-10-10T01:00:00Z",
+          "target": {
+            "high": 200
+          }
+        }
+      ],
+      "held": [],
+      "expect": {
+        "kept": [
+          "C-20261010-thesis-tracker"
+        ],
+        "excluded": {
+          "C-20261002-thesis-tracker": "autoHit"
+        }
+      }
+    },
+    {
+      "name": "보유 중 기록된 hold 는 제외, keep 은 유지",
+      "calls": [
+        {
+          "id": "D-20260806-investment-team",
+          "ticker": "D",
+          "date": "2026-08-06",
+          "skill": "investment-team",
+          "call": "hold",
+          "priceAtCall": 219,
+          "recordedAt": "2026-08-06T01:00:00Z",
+          "target": {
+            "high": 172
+          }
+        },
+        {
+          "id": "D-20261111-thesis-tracker",
+          "ticker": "D",
+          "date": "2026-11-11",
+          "skill": "thesis-tracker",
+          "call": "keep",
+          "priceAtCall": 169,
+          "recordedAt": "2026-11-11T01:00:00Z"
+        }
+      ],
+      "held": [
+        [
+          "D",
+          "2026-08-06"
+        ],
+        [
+          "D",
+          "2026-11-11"
+        ]
+      ],
+      "expect": {
+        "kept": [
+          "D-20261111-thesis-tracker"
+        ],
+        "excluded": {
+          "D-20260806-investment-team": "heldHold"
+        }
+      }
     }
   ]
 }

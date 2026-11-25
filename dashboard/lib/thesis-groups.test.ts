@@ -21,6 +21,7 @@ import {
   externalGap,
   isExcluded,
   lowHealthStreak,
+  holdingAction,
 } from "./thesis-groups.ts";
 
 const failures: string[] = [];
@@ -424,6 +425,59 @@ try {
   );
   check("건강도 미기록 콜은 건너뜀", lowHealthStreak(g([hc("2026-08-25", undefined), hc("2026-08-20", 4), hc("2026-05-20", 3)]), hOf) != null, true);
   check("avoid 콜은 건너뜀", lowHealthStreak(g([hc("2026-08-25", 9, "a", { call: "avoid" }), hc("2026-08-20", 4), hc("2026-05-20", 3)]), hOf) != null, true);
+}
+
+// ── 보유 종목 처방 (2026-11-24) ──────────────────────────────────────────
+{
+  const g = (cs: ScoredCall[]) => ({ active: cs, history: [] as ScoredCall[] });
+  const k = (over: Partial<RawCall> = {}, now = 200) =>
+    call({ skill: "thesis-tracker", call: "keep", target: { low: 150, high: 300, fairValue: 220 } as RawCall["target"], ...over }, now);
+  check("미보유 → null", holdingAction(g([k()]), false, 5), null);
+  check("건강도 6 → 보유", holdingAction(g([k()]), true, 6)?.action, "hold");
+  check("건강도 5 · 현재가 < IV → 증액 중단", holdingAction(g([k({}, 200)]), true, 5)?.action, "freeze");
+  check("건강도 5 · 현재가 ≥ IV → 감량", holdingAction(g([k({}, 230)]), true, 5)?.action, "trim");
+  check("건강도 없음 → 판정 불가", holdingAction(g([k()]), true, null)?.action, "review");
+  check(
+    "IV 없음 + 약화 → 판정 불가",
+    holdingAction(g([k({ target: { low: 150, high: 300 } as RawCall["target"] })]), true, 4)?.action,
+    "review",
+  );
+  check("avoid → 매도", holdingAction(g([k({ call: "avoid" })]), true, 8)?.action, "sell");
+  check(
+    "레드라인 미충족 → 매도(건강도 무관)",
+    holdingAction(g([k({ healthChecks: [{ cond: "레드라인 0/8 미발동", status: "unmet" }] } as Partial<RawCall>)]), true, 8)?.action,
+    "sell",
+  );
+  check(
+    "레드라인 충족은 매도 아님",
+    holdingAction(g([k({ healthChecks: [{ cond: "레드라인 0/8 미발동", status: "met" }] } as Partial<RawCall>)]), true, 8)?.action,
+    "hold",
+  );
+  // 2026-11-24 — NVDA 11-18 원장 줄 그대로: 'RL' 표기 + 발동 문구 + 상태 '미정'.
+  check(
+    "RL 발동 문구는 상태가 미정이어도 매도",
+    holdingAction(
+      g([k({ healthChecks: [{ cond: "경영 연속성 — 상임 CEO 선임·독립조사 종결 (정성 RL Huang 이탈 발동)", status: "pending" }] } as Partial<RawCall>, 155)]),
+      true,
+      4,
+    )?.action,
+    "sell",
+  );
+  check(
+    "RL 감시 문구(발동 없음)는 매도 아님",
+    holdingAction(g([k({ healthChecks: [{ cond: "정성 RL: Huang 예정 외 이탈 없음", status: "pending" }] } as Partial<RawCall>)]), true, 8)?.action,
+    "hold",
+  );
+  check(
+    "'0/7 발동'은 발동 아님",
+    holdingAction(g([k({ healthChecks: [{ cond: "레드라인 0/7 발동", status: "met" }] } as Partial<RawCall>)]), true, 8)?.action,
+    "hold",
+  );
+  check(
+    "붕괴 미충족 → 매도",
+    holdingAction(g([k({ healthChecks: [{ cond: "가정 3 붕괴 여부", status: "unmet" }] } as Partial<RawCall>)]), true, 8)?.action,
+    "sell",
+  );
 }
 
 if (failures.length > 0) {

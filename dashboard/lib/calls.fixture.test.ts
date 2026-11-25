@@ -6,7 +6,15 @@
 // 실행(Node 24+ 타입 스트리핑):  node dashboard/lib/calls.fixture.test.ts
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dedupeCalls, scoreCall, type RawCall } from "./calls.ts";
+import {
+  dedupeCalls,
+  fillCalibration,
+  heldOnFromTrades,
+  scoreCall,
+  scoringSample,
+  type RawCall,
+  type ScoredCall,
+} from "./calls.ts";
 
 const fixturesPath = fileURLToPath(new URL("../../data/test/call-scoring-fixtures.json", import.meta.url));
 const data = JSON.parse(readFileSync(fixturesPath, "utf-8")) as {
@@ -20,6 +28,12 @@ const data = JSON.parse(readFileSync(fixturesPath, "utf-8")) as {
     expect: Record<string, unknown>;
   }[];
   dedupeCases?: { name: string; calls: RawCall[]; expect: [string, string, number][] }[];
+  sampleCases?: {
+    name: string;
+    calls: RawCall[];
+    held: [string, string][];
+    expect: { kept: string[]; excluded: Record<string, string> };
+  }[];
 };
 
 const failures: string[] = [];
@@ -42,6 +56,44 @@ for (const c of data.dedupeCases ?? []) {
   const want = sortRows(c.expect);
   if (JSON.stringify(kept) !== JSON.stringify(want)) {
     failures.push(`[dedupe: ${c.name}] 기대 ${want.join(",")} ≠ 실제 ${kept.join(",")}`);
+  }
+}
+
+// 채점 표본 필터 파리티(2026-11-24) — tools/test_score_calls.py 와 같은 픽스처.
+for (const c of data.sampleCases ?? []) {
+  const heldSet = new Set(c.held.map(([t, d]) => `${t}|${d}`));
+  const scored = c.calls.map((r) => ({ ...r }) as unknown as ScoredCall);
+  const { sample } = scoringSample(scored, (t, d) => heldSet.has(`${t}|${d}`));
+  const kept = sample.map((s) => s.id).sort();
+  const excluded: Record<string, string> = {};
+  for (const s of scored) if (s.scoringExcluded) excluded[s.id] = s.scoringExcluded;
+  const wantKept = [...c.expect.kept].sort();
+  const sortObj = (o: Record<string, string>) => JSON.stringify(Object.entries(o).sort());
+  if (JSON.stringify(kept) !== JSON.stringify(wantKept) || sortObj(excluded) !== sortObj(c.expect.excluded)) {
+    failures.push(`[sample: ${c.name}] 기대 ${JSON.stringify(c.expect)} ≠ 실제 kept=${kept} excluded=${JSON.stringify(excluded)}`);
+  }
+}
+
+// heldOnFromTrades — 그 날 이전 체결만, 전량 매도 후엔 미보유.
+{
+  const held = heldOnFromTrades([
+    { date: "2026-05-14", ticker: "NVDA", side: "buy", qty: 5 },
+    { date: "2026-12-01", ticker: "NVDA", side: "sell", qty: 5 },
+  ]);
+  const want: [string, boolean][] = [["2026-05-14", false], ["2026-05-15", true], ["2026-12-01", true], ["2026-12-02", false]];
+  for (const [d, w] of want) if (held("nvda", d) !== w) failures.push(`[heldOn] NVDA ${d}: 기대 ${w}`);
+}
+
+// 체결확률 보정 — 호라이즌이 끝난 hold 만(Python 과 같은 입력·기대값).
+{
+  const cal = fillCalibration([
+    { call: "hold", target: { fillProbability: 80 }, horizonElapsed: true, directionHit: true },
+    { call: "hold", target: { fillProbability: 20 }, horizonElapsed: true, directionHit: false },
+    { call: "hold", target: { fillProbability: 50 }, horizonElapsed: false, directionHit: true },
+    { call: "hold", target: { fillProbability: "unknown" }, horizonElapsed: true, directionHit: true },
+  ]);
+  if (cal.n !== 2 || Math.abs((cal.brier ?? 0) - 0.04) > 1e-9 || cal.actualPct !== 50) {
+    failures.push(`[calibration] 기대 n=2 brier=0.04 actual=50 ≠ 실제 ${JSON.stringify(cal)}`);
   }
 }
 

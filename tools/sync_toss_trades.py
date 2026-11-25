@@ -180,6 +180,26 @@ def positions(trades: list[dict]) -> dict[str, dict]:
     return {k: v for k, v in pos.items() if v["qty"] > 1e-9}
 
 
+def held_on(trades: list[dict], ticker: str, day: str, inclusive: bool = False) -> bool:
+    """그 날짜(YYYY-MM-DD)에 보유 중이었나 — 그 날 **이전**(inclusive 면 당일 포함) 체결만으로 계산.
+
+    keep/hold 는 정반대를 예측하므로 콜 시점의 보유 여부가 채점의 전제다(CLAUDE.md).
+    채점(score_calls)은 strict(<) — 같은 날 관망 판단 뒤에 매수한 경우를 보유로 오판하지 않게.
+    기록(record_call)은 inclusive(≤) — 오늘 이미 체결된 뒤에 hold 를 남기는 실수를 막는다.
+    """
+    t = ticker.strip().upper()
+    qty = 0.0
+    for tr in sorted(trades, key=lambda x: x.get("filledAt") or x.get("date") or ""):
+        if str(tr.get("ticker", "")).upper() != t:
+            continue
+        d = tr.get("date") or ""
+        if d > day or (d == day and not inclusive):
+            continue
+        q = float(tr.get("qty") or 0)
+        qty = qty + q if tr.get("side") == "buy" else max(qty - q, 0.0)
+    return qty > 1e-9
+
+
 def reconcile(pos: dict[str, dict], holdings: list[dict]) -> list[str]:
     """체결로 만든 보유 수량 vs 토스 잔고 수량. 다르면 사람이 읽을 경고 문장."""
     held = {str(h["symbol"]).upper(): _f(h.get("quantity")) or 0.0 for h in holdings}

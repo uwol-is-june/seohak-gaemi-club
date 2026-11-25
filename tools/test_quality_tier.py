@@ -83,9 +83,6 @@ def test_decline_only_between_adjacent_years():
     assert qt.compute_axes(annual)["declineYearCount"] == 1
 
 
-if __name__ == "__main__":
-    import run_tests
-    raise SystemExit(run_tests.run_module(sys.modules[__name__]))
 
 
 def test_dpp_collections_added_back_to_fcf_margin():
@@ -96,3 +93,8 @@ def test_dpp_collections_added_back_to_fcf_margin():
     a = qt.compute_axes(annual)
     assert a["dppYears"] == ["2016", "2017", "2018", "2019"]
     assert a["fcfMarginPct"] == 16.4   # 4년 (−100+300−20)/1000=18% · 1년 (120−20)/1000=10% → 평균 16.4%
+
+
+if __name__ == "__main__":
+    import run_tests
+    raise SystemExit(run_tests.run_module(sys.modules[__name__]))

@@ -60,7 +60,7 @@
 
 **동작**: 섹터 가치사슬 전체 스캔 → TAM, 주요 플레이어, 기술 트렌드, 포트폴리오 배분 제안
 
-**의존성**: WebSearch (finviz, Yahoo Finance, Seeking Alpha, WSJ, SEC EDGAR), `tools/site_preflight.py` (0단계 사전 접근 점검)
+**의존성**: WebSearch (finviz, Yahoo Finance, Seeking Alpha, SEC EDGAR — WSJ·Reuters·MarketWatch·Barron's 는 크롤러 차단으로 사용 불가), `tools/site_preflight.py` (0단계 사전 접근 점검)
 
 > 해결·완화된 위험은 [`func_warning.md`](func_warning.md) 참조
 
@@ -247,7 +247,7 @@ confidence 블록 · SEC UA 문서화).
 
 **동작**: 4개 탐색 Agent 병렬 실행 (기업 이벤트 / 규제 / 동종업계 / 시장 심리) → 원인 분석
 
-**의존성**: Agent SDK (TeamCreate, TaskCreate, SendMessage), WebSearch (Yahoo Finance, WSJ, Seeking Alpha, SEC 8-K)
+**의존성**: Agent SDK (TeamCreate, TaskCreate, SendMessage), WebSearch (Yahoo Finance, CNBC, Seeking Alpha, SEC 8-K — WSJ 계열 사용 불가)
 
 **위험 요소**:
 | 위험 | 내용 | 심각도 |

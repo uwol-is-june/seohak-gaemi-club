@@ -108,7 +108,7 @@ type LabData = {
         cautions: string[];
       };
   history: HistoryRow[];
-  stats: { lab: Stats; control: Stats };
+  stats: { lab: Stats; control: Stats; paired?: PairedStats };
   series: CumPoint[];
 };
 
@@ -389,6 +389,29 @@ function StatTile({ label, value, sub, swatch }: { label: string; value: number 
   );
 }
 
+// 같은 날 산 추천·대조군 쌍만 비교(lib/lab.ts pairedStats) — 추천이 반복된 주의 대조군은 짝이 없다.
+interface PairedStats {
+  pairs: number;
+  pickAvgExcessPct: number | null;
+  controlAvgExcessPct: number | null;
+  pickWinPct: number | null;
+  unpairedControls: number;
+}
+
+const fmtPp = (v: number | null) => (v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%p`);
+
+function PairedLine({ p }: { p?: PairedStats }) {
+  if (!p || p.pairs === 0) return null;
+  return (
+    <p className="text-[13px] leading-relaxed text-body">
+      <b className="text-ink">같은 주 짝 비교 {p.pairs}쌍</b> — 추천이 대조군을 이긴 비율{" "}
+      <b className="text-ink">{p.pickWinPct?.toFixed(0) ?? "—"}%</b> · SPY 대비 초과수익 추천 {fmtPp(p.pickAvgExcessPct)} vs
+      대조군 {fmtPp(p.controlAvgExcessPct)}.
+      {p.unpairedControls > 0 ? ` 추천이 반복된 주의 대조군 ${p.unpairedControls}건은 짝이 없어 뺐어요.` : ""}
+    </p>
+  );
+}
+
 function Scorecard({ data }: { data: LabData }) {
   const { lab, control } = data.stats;
   if (lab.n === 0) {
@@ -420,6 +443,7 @@ function Scorecard({ data }: { data: LabData }) {
         <StatTile label="SPY (같은 날 샀다면)" value={lab.avgSpyReturnPct}
           sub={`실험실 초과수익 ${lab.avgExcessPct != null ? `${lab.avgExcessPct > 0 ? "+" : "−"}${Math.abs(lab.avgExcessPct).toFixed(1)}%p` : "—"}`} />
       </div>
+      <PairedLine p={data.stats.paired} />
       {data.series.length > 1 ? (
         <CumulativeChart points={data.series} />
       ) : (

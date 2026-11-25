@@ -9,11 +9,15 @@ import {
   BENCHMARK_TICKER,
   aggregate,
   dedupeCalls,
+  heldOnFromTrades,
   scoreBenchmark,
   scoreCall,
+  scoringSample,
   type ClosePoint,
   type RawCall,
+  type TradeRow,
 } from "@/lib/calls";
+import { activeDeferrals, parseDeferrals } from "@/lib/deferrals";
 import { mapLimit } from "@/lib/map-limit";
 import { repoPath } from "@/lib/repo-root";
 import { createTtlCache } from "@/lib/ttl-cache";
@@ -33,6 +37,36 @@ const NO_STORE = { "Cache-Control": "no-store" } as const;
 async function readLedger(): Promise<string | null> {
   try {
     return await readFile(repoPath("data", "calls.jsonl"), "utf-8");
+  } catch {
+    return null;
+  }
+}
+
+// 실행 보류 메모(tools/record_deferral.py). 없으면 빈 목록 — 화면 본체와 무관하다.
+async function readDeferrals(): Promise<string> {
+  try {
+    return await readFile(repoPath("data", "deferrals.jsonl"), "utf-8");
+  } catch {
+    return "";
+  }
+}
+
+// 토스 체결 내역(tools/sync_toss_trades.py) — 콜 시점 보유 여부 판정용(보유 중 hold 를 표본에서 뺀다).
+// 없으면 null → heldHold 판정을 건너뛴다(체결 내역 없이 보유를 추측하지 않는다).
+async function readTrades(): Promise<TradeRow[] | null> {
+  try {
+    const raw = await readFile(repoPath("data", "trades.jsonl"), "utf-8");
+    const rows: TradeRow[] = [];
+    for (const line of raw.split("\n")) {
+      if (!line.trim()) continue;
+      try {
+        const o = JSON.parse(line);
+        if (o && typeof o.ticker === "string" && typeof o.date === "string" && typeof o.qty === "number") rows.push(o);
+      } catch {
+        // 손상된 줄 무시
+      }
+    }
+    return rows.length ? rows : null;
   } catch {
     return null;
   }
@@ -224,5 +258,15 @@ export async function GET() {
       return ra < rb ? 1 : ra > rb ? -1 : 0;
     });
 
-  return Response.json({ calls: scored, aggregate: aggregate(scored) }, { headers: NO_STORE });
+  // 오늘 날짜는 KST 기준 — 사용자가 보는 달력과 같아야 '실행 시점 도래'가 맞는 날 뜬다.
+  const todayKst = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  const deferrals = activeDeferrals(parseDeferrals(await readDeferrals()), calls, todayKst);
+
+  // 적중률은 판단 단위 표본으로 — 같은 판단의 중복 기록·즉시적중 관망·보유 중 관망을 뺀다.
+  // 콜 목록(scored)은 그대로 돌려준다(빠진 콜엔 scoringExcluded 표시만 붙는다).
+  const trades = await readTrades();
+  const { sample, excluded } = scoringSample(scored, trades ? heldOnFromTrades(trades) : null);
+  const agg = { ...aggregate(sample), sampleExclusions: excluded };
+
+  return Response.json({ calls: scored, aggregate: agg, deferrals }, { headers: NO_STORE });
 }

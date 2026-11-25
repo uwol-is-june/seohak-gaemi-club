@@ -15,10 +15,10 @@ TASK-39/40 의 다이어트가 **토큰만 줄이고 정확도는 건드리지 �
        불일치가 있으면 그대로 드러낸다. **일치율이 떨어지면 다이어트 실패로 판정한다.**
 
 사용법:
-    python tools/token_diet_measure.py AAPL                 # 기본(4 Agent 팬아웃 가정)
-    python tools/token_diet_measure.py AAPL --agents 6      # earnings-team 등
-    python tools/token_diet_measure.py AAPL --no-10k        # 10-K 원문 제외(빠름)
-    python tools/token_diet_measure.py AAPL MSFT NVDA       # 여러 종목
+    python3 tools/token_diet_measure.py AAPL                 # 기본(4 Agent 팬아웃 가정)
+    python3 tools/token_diet_measure.py AAPL --agents 6      # earnings-team 등
+    python3 tools/token_diet_measure.py AAPL --no-10k        # 10-K 원문 제외(빠름)
+    python3 tools/token_diet_measure.py AAPL MSFT NVDA       # 여러 종목
 
 판정: 정확도 일치율이 100%가 아니면 불일치 내역을 출력하고 종료코드 3을 반환한다.
       (보고서 결론·수치가 동일한데 토큰만 줄어야 통과 — 결론이 바뀌면 롤백한다.)

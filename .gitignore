@@ -1,12 +1,8 @@
 logs/command-log.jsonl
-# 병목 신호 일일 스캔 로그 (로컬 실행 기록 — 보고서는 Supabase로 발행됨)
+# 병목 신호 일일 스캔 로그 (로컬 실행 기록 — 보고서 자체는 reports/ 에 커밋된다)
 logs/bottleneck-scan/
-reports/美团/command-log.jsonl
 .DS_Store
 reports/.DS_Store
-
-# 雪球爬虫登录态缓存（含 cookies，本地使用）
-/tmp/xueqiu_state.json
 
 # Claude Code 개인 설정 (로컬 전용 hook 등)
 .claude/settings.local.json

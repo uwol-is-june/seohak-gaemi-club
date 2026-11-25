@@ -16,6 +16,8 @@ const DRIFT_TOLERANCE_PCT = 10;
 // 콜 당일의 하루 등락으로 즉시 적중/빗나감이 확정돼 트랙레코드가 오염되는 것을 막는다.
 // tools/score_calls.py 의 MIN_RESOLVE_DAYS 와 반드시 같은 값이어야 한다.
 const MIN_RESOLVE_DAYS = 30;
+/** 호라이즌 없는 avoid 의 기본 호라이즌(개월). tools/score_calls.py 와 같아야 한다. */
+export const AVOID_DEFAULT_HORIZON_MONTHS = 12;
 
 // data/calls.jsonl 한 줄 = 콜 하나. record_call.py 가 기록한 불변 스냅샷.
 /** 건강도 근거 한 줄 — 상태 어휘는 셋뿐(record_call.py HEALTH_CHECK_STATUS 가 정규화). */
@@ -189,6 +191,115 @@ export interface ScoredCall {
   excessReturnPct?: number | null;
   benchmarkHit?: boolean | null;
   opportunityCostPct?: number | null;
+  /** 적중률 표본에서 빠진 이유(scoringSample). 콜 목록·충돌 판정에는 그대로 남는다. */
+  scoringExcluded?: ScoringExclusion;
+}
+
+/**
+ * 적중률 표본에서 빼는 이유(2026-11-24). tools/score_calls.py scoring_sample 과 같다.
+ *  - duplicate  같은 종목·같은 날·같은 콜을 여러 스킬이 반복 기록 — 같은 판단을 N번 세면 분모가 부푼다
+ *  - autoHit    hold 인데 밴드 상단 ≥ 시점가 — 기록 즉시 '터치=적중'이라 판단이 채점되지 않는다
+ *  - heldHold   hold 인데 콜 시점에 보유 중 — '미보유·진입 대기' 예측이 성립하지 않는다
+ */
+export type ScoringExclusion = "duplicate" | "autoHit" | "heldHold";
+export type SampleExclusions = Record<ScoringExclusion, number>;
+
+/**
+ * 집계에 넣을 **판단 단위** 표본. 원장은 append-only 라 고치지 않고 집계 직전에만 거른다.
+ * held: (ticker, date) → 그 날 이전 체결로 보유 중이었나. 없으면 heldHold 판정을 건너뛴다.
+ * 빠진 콜에는 `scoringExcluded` 를 단다(입력 배열의 객체를 변경한다).
+ */
+export function scoringSample<T extends ScoredCall>(
+  scored: T[],
+  held?: ((ticker: string, date: string) => boolean) | null,
+): { sample: T[]; excluded: SampleExclusions } {
+  const excluded: SampleExclusions = { duplicate: 0, autoHit: 0, heldHold: 0 };
+  const valid: T[] = [];
+  for (const s of scored) {
+    delete s.scoringExcluded;
+    const high = s.target?.high;
+    let reason: ScoringExclusion | null = null;
+    if (s.call === "hold") {
+      if (typeof high === "number" && typeof s.priceAtCall === "number" && high >= s.priceAtCall) reason = "autoHit";
+      else if (held && held(s.ticker, s.date)) reason = "heldHold";
+    }
+    if (reason) {
+      s.scoringExcluded = reason;
+      excluded[reason]++;
+    } else valid.push(s);
+  }
+  // 같은 판단 묶음의 대표 = 기록 시각이 가장 늦은 콜(동률이면 나중 줄). score_calls.py 와 같다.
+  const rep = new Map<string, T>();
+  for (const s of valid) {
+    const key = `${s.ticker.toUpperCase()}|${s.date}|${s.call}`;
+    const prev = rep.get(key);
+    if (!prev || (s.recordedAt ?? "") >= (prev.recordedAt ?? "")) rep.set(key, s);
+  }
+  const keep = new Set(rep.values());
+  const sample: T[] = [];
+  for (const s of valid) {
+    if (keep.has(s)) sample.push(s);
+    else {
+      s.scoringExcluded = "duplicate";
+      excluded.duplicate++;
+    }
+  }
+  return { sample, excluded };
+}
+
+/** 체결 1건 — data/trades.jsonl(tools/sync_toss_trades.py). 보유 판정에 필요한 필드만. */
+export interface TradeRow {
+  date: string;
+  filledAt?: string;
+  ticker: string;
+  side: string;
+  qty: number;
+}
+
+/**
+ * 그 날짜에 보유 중이었나 — 그 날 **이전** 체결만으로 계산(같은 날 관망 뒤 매수를 보유로 오판하지 않게).
+ * tools/sync_toss_trades.py held_on(inclusive=False) 와 같다.
+ */
+export function heldOnFromTrades(trades: TradeRow[]): (ticker: string, date: string) => boolean {
+  const sorted = [...trades].sort((a, b) => ((a.filledAt ?? a.date) < (b.filledAt ?? b.date) ? -1 : 1));
+  return (ticker, date) => {
+    const t = ticker.trim().toUpperCase();
+    let qty = 0;
+    for (const tr of sorted) {
+      if (tr.ticker.toUpperCase() !== t || tr.date >= date) continue;
+      qty = tr.side === "buy" ? qty + tr.qty : Math.max(qty - tr.qty, 0);
+    }
+    return qty > 1e-9;
+  };
+}
+
+/**
+ * 체결확률 사후 보정(Brier). 🔴 호라이즌이 끝난 hold 만 — 터치는 즉시 확정되고 미터치는
+ * 호라이즌이 끝나야 확정되므로, 확정된 것만 모으면 적중 쪽으로 기운다.
+ */
+export interface FillCalibration {
+  n: number;
+  brier: number | null;
+  predictedPct: number | null;
+  actualPct: number | null;
+}
+
+export function fillCalibration(scored: Pick<ScoredCall, "call" | "target" | "horizonElapsed" | "directionHit">[]): FillCalibration {
+  const rows: [number, number][] = [];
+  for (const s of scored) {
+    const p = s.target?.fillProbability;
+    if (s.call === "hold" && typeof p === "number" && s.horizonElapsed && s.directionHit != null) {
+      rows.push([p / 100, s.directionHit ? 1 : 0]);
+    }
+  }
+  if (!rows.length) return { n: 0, brier: null, predictedPct: null, actualPct: null };
+  const n = rows.length;
+  return {
+    n,
+    brier: rows.reduce((a, [p, y]) => a + (p - y) ** 2, 0) / n,
+    predictedPct: (rows.reduce((a, [p]) => a + p, 0) / n) * 100,
+    actualPct: (rows.reduce((a, [, y]) => a + y, 0) / n) * 100,
+  };
 }
 
 /** 기회비용 채점의 벤치마크. 현금이 아니라 '안 샀으면 넣었을 곳'이 올바른 대안이다. */
@@ -281,6 +392,12 @@ export interface CallAggregate {
    */
   holdLaggingCount: number;
   inProgressHoldLaggingCount: number;
+  /** 체결확률 사후 보정 — 기록한 확률이 실제 터치 빈도와 맞았나. */
+  fillCalibration: FillCalibration;
+  /** 호라이즌 전에 터치된 관망 — 확정 적중률에서 빼고 진행중(잠정) 관망에 넣는다. */
+  earlyTouchHoldCount: number;
+  /** 표본에서 뺀 콜 수(scoringSample). 라우트가 채운다 — aggregate 자체는 0 으로 둔다. */
+  sampleExclusions: SampleExclusions;
 }
 
 const DAYS_PER_MONTH = 30.44;
@@ -345,10 +462,14 @@ export function scoreCall(
   const elapsedDays = daysBetween(callDate, todayMid);
   const target = call.target ?? {};
   // 0 은 유효한 horizon 이므로 truthiness 대신 명시적 null 검사(TASK-44).
+  // 회피(avoid)는 호라이즌이 없으면 12개월(2026-11-24) — 없으면 30일 뒤부터 매일 현재가로 재판정돼
+  // 확정 결과가 주가 따라 뒤집힌다. tools/score_calls.py AVOID_DEFAULT_HORIZON_MONTHS 와 같다.
   const horizonMonths =
     typeof target.horizonMonths === "number" && Number.isFinite(target.horizonMonths)
       ? target.horizonMonths
-      : null;
+      : call.call === "avoid"
+        ? AVOID_DEFAULT_HORIZON_MONTHS
+        : null;
   const horizonEnd = horizonMonths != null ? addMonths(callDate, horizonMonths) : null;
   const horizonElapsed = !!(horizonEnd && todayMid >= horizonEnd);
   const horizonProgress =
@@ -465,8 +586,15 @@ function mean(xs: number[]): number | null {
   return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
 }
 
+/** 입력은 scoringSample 을 거친 판단 단위 표본이어야 한다(중복·무효 콜 제외). */
 export function aggregate(scored: ScoredCall[]): CallAggregate {
-  const resolved = scored.filter((s) => s.status === "적중" || s.status === "빗나감");
+  // 🔴 hold 는 호라이즌이 끝난 것만 확정 표본에 넣는다(2026-11-24) — 터치는 즉시 '적중'으로 확정되고
+  // 미터치는 호라이즌이 끝나야 '빗나감'이 되므로, 확정 hold 를 그대로 세면 적중만 모인다.
+  // 조기 터치 hold 는 진행중(잠정) 관망 집계로 보낸다. tools/score_calls.py aggregate 와 같다.
+  const earlyTouch = scored.filter((s) => s.call === "hold" && s.status === "적중" && !s.horizonElapsed);
+  const resolved = scored.filter(
+    (s) => (s.status === "적중" || s.status === "빗나감") && !(s.call === "hold" && !s.horizonElapsed),
+  );
   const hits = resolved.filter((s) => s.directionHit === true).length;
   const n = resolved.length;
   const errs = resolved
@@ -484,7 +612,11 @@ export function aggregate(scored: ScoredCall[]): CallAggregate {
     .filter((v): v is number => typeof v === "number");
   // 진행중 관망의 **잠정** 기회비용 — 호라이즌 12~24M 을 다 기다리면 편향을 못 본다.
   const runningHold = scored.filter(
-    (s) => s.call === "hold" && s.status === "진행중" && typeof s.opportunityCostPct === "number"
+    (s) =>
+      s.call === "hold" &&
+      !s.horizonElapsed &&
+      (s.status === "진행중" || s.status === "적중") &&
+      typeof s.opportunityCostPct === "number"
   );
   const runningHoldCosts = runningHold.map((s) => s.opportunityCostPct as number);
   // 부호 있는 순 초과수익 — 위 기회비용은 적중을 0 으로 깎아 평균이 항상 ≥0 이다.
@@ -521,5 +653,8 @@ export function aggregate(scored: ScoredCall[]): CallAggregate {
     inProgressHoldNetExcessAvgPct: mean(runningHoldExcesses),
     holdLaggingCount: holdExcesses.filter((v) => v > 0).length,
     inProgressHoldLaggingCount: runningHoldExcesses.filter((v) => v > 0).length,
+    fillCalibration: fillCalibration(scored),
+    earlyTouchHoldCount: earlyTouch.length,
+    sampleExclusions: { duplicate: 0, autoHit: 0, heldHold: 0 },
   };
 }

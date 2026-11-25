@@ -10,6 +10,7 @@ import {
   labHealth,
   gaugeLevel,
   groupStats,
+  pairedStats,
   horizonEnd,
   parseLabRows,
   scoreLabCall,
@@ -97,6 +98,13 @@ check(
   check("누적선 대조군은 청산값 고정", cum.map((p) => Math.round(p.control ?? NaN)), [0, -10, -20]);
   check("누적선 SPY(같은 날 샀다면)", cum.map((p) => Math.round(p.spy ?? NaN)), [0, 2, 4]);
   check("픽 없으면 빈 선", cumulativeSeries([], [b], closes, SPY, "2026-12-01"), []);
+
+  // 짝 비교 — 같은 날 추천이 있는 대조군만 쌍이 된다(repeat 주의 대조군은 짝 없음).
+  const lone = { ...b, id: "c2", date: "2026-10-12" };
+  const ps = pairedStats([a], [{ ...b, date: a.date }, lone]);
+  check("짝 1쌍 · 짝 없는 대조군 1", [ps.pairs, ps.unpairedControls], [1, 1]);
+  check("짝 승률(추천 초과수익 > 대조군)", ps.pickWinPct, 100);
+  check("짝 없으면 null", pairedStats([a], [lone]).pickWinPct, null);
 }
 
 // ── 보고서 "이건 조심" 추출 ─────────────────────────────────────────────
@@ -138,8 +146,24 @@ check(
     file: "2026-10-05_0830.log",
     text: "[08:30:01] 시작\r\n[08:31:10] ERROR: Claude 실행 실패 (exit: 1)\r\n[08:31:11] 종료",
   });
+  const noRecLog = (recorded: string[]) =>
+    labHealth(fri, "2026-10-05", new Set(recorded), {
+      file: "2026-10-05_0905.log",
+      text: "[09:08:56] ERROR: 2026-10-05 실행 기록이 판단 기록부에 없다 — 수동으로 /lab-pick 실행",
+    }).map((i) => i.kind);
+  check("기록 없음 ERROR — 수동 기록 후 해소", noRecLog(["2026-10-05"]), []);
+  check("기록 없음 ERROR — 아직 미기록", noRecLog([]), ["no-record", "log-error"]);
   check("로그 ERROR", logErr, [{ kind: "log-error", file: "2026-10-05_0830.log", line: "[08:31:10] ERROR: Claude 실행 실패 (exit: 1)" }]);
 }
+
+// 소급된 repeat 는 새 콜이 대신한다 (2026-11-24 ACN)
+check(
+  "backfillOf 가 가리키는 repeat 제거",
+  parseLabRows(
+    '{"id":"P1","kind":"call"}\n{"id":"R2","kind":"repeat","ref":"P1"}\n{"id":"P2","kind":"call","backfillOf":"R2"}'
+  ).map((r) => r.id),
+  ["P1", "P2"]
+);
 
 if (failures.length) {
   console.error(failures.join("\n"));

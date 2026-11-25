@@ -93,7 +93,7 @@ def test_fair_value_recorded_and_validated():
                         "--horizon-months 24 --fill-probability 40 --fair-value 120")
     assert err is None and row["target"]["fairValue"] == 120.0
     row, _, err = build(f"{BASE} --call avoid --fair-value 90")
-    assert err is None and row["target"] == {"fairValue": 90.0}
+    assert err is None and row["target"] == {"fairValue": 90.0, "horizonMonths": 12}  # avoid 기본 12M
     _, _, err = build(f"{BASE} --call avoid --fair-value 0")
     assert err and "--fair-value" in err
 
@@ -181,9 +181,6 @@ def test_append_suffixes_id_when_call_differs():
     assert ids == ["A-1-t", "A-1-t-buy"]
 
 
-if __name__ == "__main__":
-    import run_tests
-    raise SystemExit(run_tests.run_module(sys.modules[__name__]))
 
 
 # ── 2026-10-02 보정 (TASK-175·177) ──────────────────────────────────────────────
@@ -224,3 +221,79 @@ def test_gate5_requires_source_and_warns_when_missing():
     assert "외부 교차점검" in out
     _, out, _ = build(f"{BASE} --call avoid --fair-value 300")
     assert "외부 교차점검" not in out
+
+
+# ── 게이트 6~9 (2026-11-24) ─────────────────────────────────────────────────
+
+HOLD = f"{BASE} --call hold --tier T2 --required-mos 15 --horizon-months 24 --fill-probability 40"
+
+
+def test_gate6_hold_band_at_or_above_price_is_rejected():
+    _, _, err = build(f"{HOLD} --target-low 90 --target-high 100")
+    assert err and "기록 즉시 '적중'" in err
+    _, _, err = build(f"{HOLD} --target-low 90 --target-high 120")
+    assert err and "buy" in err
+    row, _, err = build(f"{HOLD} --target-low 80 --target-high 95")
+    assert err is None and row["target"]["high"] == 95
+
+
+def test_gate7_hold_on_held_ticker_is_rejected():
+    saved = rc.TRADES
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "trades.jsonl"
+        p.write_text(json.dumps({"date": "2026-01-02", "filledAt": "2026-01-02T10:00:00+09:00",
+                                 "ticker": "XYZ", "side": "buy", "qty": 2.0, "price": 90.0}) + "\n",
+                     encoding="utf-8")
+        rc.TRADES = p
+        try:
+            _, _, err = build(f"{HOLD} --target-low 80 --target-high 95")
+            assert err and "keep" in err
+            row, _, err = build(f"{HOLD} --target-low 80 --target-high 95 --not-held")
+            assert err is None and row["call"] == "hold"
+            row, _, err = build(f"{BASE} --call keep")  # keep 은 그대로 통과
+            assert err is None
+            # 전량 매도 후엔 다시 관망 가능
+            with p.open("a", encoding="utf-8") as f:
+                f.write(json.dumps({"date": "2026-02-02", "filledAt": "2026-02-02T10:00:00+09:00",
+                                    "ticker": "XYZ", "side": "sell", "qty": 2.0, "price": 99.0}) + "\n")
+            row, _, err = build(f"{HOLD} --target-low 80 --target-high 95")
+            assert err is None
+        finally:
+            rc.TRADES = saved
+
+
+def test_redline_text_classification():
+    fired = lambda c, s="pending": rc.redline_fired({"cond": c, "status": s})
+    assert fired("정성 RL Huang 이탈 발동")                       # NVDA 11-18 — 문구가 발동
+    assert fired("레드라인 미발동 (#2 후단 발동)", "unmet")          # ADBE — 상태가 미충족
+    assert not fired("레드라인 0/7 발동", "met")                    # SAP — 0건
+    assert not fired("레드라인 0 발동 (#5 감시)", "met")            # AMZN
+    assert not fired("레드라인 0건 발동", "met")
+    assert not fired("정성 RL: Huang 예정 외 이탈 없음")            # 감시 문구
+    assert not fired("ARR 성장 둔화 발동", "unmet")                  # 레드라인 조건이 아님
+
+
+def test_gate8_fired_redline_must_be_unmet():
+    _, _, err = build(f'{BASE} --call keep --health 2 --health-check "정성 RL Huang 이탈 발동 | 미정"')
+    assert err and "미충족" in err
+    row, _, err = build(f'{BASE} --call keep --health 2 --health-check "정성 RL Huang 이탈 발동 | 미충족"')
+    assert err is None and row["healthChecks"][0]["status"] == "unmet"
+
+
+def test_gate9_fired_redline_caps_health():
+    _, _, err = build(f'{BASE} --call keep --health 4 --health-check "레드라인 R6 발동 | 미충족"')
+    assert err and "상한" in err
+    row, _, err = build(f'{BASE} --call keep --health 4 --health-check "레드라인 0/7 미발동 | 충족"')
+    assert err is None
+
+
+def test_avoid_gets_default_12m_horizon():
+    row, _, err = build(f"{BASE} --call avoid")
+    assert err is None and row["target"]["horizonMonths"] == 12
+    row, _, err = build(f"{BASE} --call avoid --horizon-months 6")
+    assert err is None and row["target"]["horizonMonths"] == 6
+
+
+if __name__ == "__main__":
+    import run_tests
+    raise SystemExit(run_tests.run_module(sys.modules[__name__]))

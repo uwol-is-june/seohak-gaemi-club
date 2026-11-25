@@ -14,11 +14,11 @@ SEC XBRL에서 직접 뽑아 컴팩트 JSON + 요약표로 만든다.
     도구가 조용히 단일 출처로 떨어지는 일은 없다.
 
 사용법 (저장소 루트에서 실행):
-    python tools/fetch_financials.py AAPL                # 추출 → reports/AAPL/_data.json + 요약표
-    python tools/fetch_financials.py AAPL --years 10     # 연차 수 지정 (기본 5)
-    python tools/fetch_financials.py AAPL --cross        # 2차 출처 교차검증 시도
-    python tools/fetch_financials.py AAPL --json         # stdout에 JSON만 출력
-    python tools/fetch_financials.py AAPL --no-save      # 파일 저장 없이 출력만
+    python3 tools/fetch_financials.py AAPL                # 추출 → reports/AAPL/_data.json + 요약표
+    python3 tools/fetch_financials.py AAPL --years 10     # 연차 수 지정 (기본 5)
+    python3 tools/fetch_financials.py AAPL --cross        # 2차 출처 교차검증 시도
+    python3 tools/fetch_financials.py AAPL --json         # stdout에 JSON만 출력
+    python3 tools/fetch_financials.py AAPL --no-save      # 파일 저장 없이 출력만
 
 SEC 요청 예절: SEC는 연락처가 담긴 User-Agent를 요구한다. 환경변수로 지정 권장:
     SEC_USER_AGENT="Your Name your@email.com"

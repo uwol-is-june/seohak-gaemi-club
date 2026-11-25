@@ -5,7 +5,7 @@
 기대값과 대조한다. dashboard/lib/calls.fixture.test.ts 가 같은 픽스처를 TS 로 검증하므로,
 둘 중 하나라도 규칙이 어긋나면 이 테스트/저 테스트가 깨진다(수기 동기화 drift 방지).
 
-사용법:  python tools/test_score_calls.py   (성공 시 exit 0)
+사용법:  python3 tools/test_score_calls.py   (성공 시 exit 0)
 """
 from __future__ import annotations
 
@@ -46,7 +46,39 @@ def main() -> int:
         if kept != want:
             failures.append(f"[dedupe: {case['name']}] 기대 {want} ≠ 실제 {kept}")
 
-    total = len(data["cases"]) + len(data.get("dedupeCases", []))
+    # 채점 표본 필터 파리티(2026-11-24) — 중복 판단·즉시적중 관망·보유 중 관망 제외.
+    for case in data.get("sampleCases", []):
+        held_set = {tuple(x) for x in case["held"]}
+        scored = [dict(c) for c in case["calls"]]
+        sample, _ = sc.scoring_sample(scored, lambda t, d: (t, d) in held_set)
+        kept = sorted(s["id"] for s in sample)
+        excluded = {s["id"]: s["scoringExcluded"] for s in scored if s.get("scoringExcluded")}
+        if kept != sorted(case["expect"]["kept"]) or excluded != case["expect"]["excluded"]:
+            failures.append(f"[sample: {case['name']}] 기대 {case['expect']} ≠ 실제 kept={kept} excluded={excluded}")
+
+    # 체결확률 보정 — 호라이즌이 끝난 hold 만 표본(터치만 일찍 확정되는 편향 방지).
+    cal = sc.fill_calibration([
+        {"call": "hold", "target": {"fillProbability": 80}, "horizonElapsed": True, "directionHit": True},
+        {"call": "hold", "target": {"fillProbability": 20}, "horizonElapsed": True, "directionHit": False},
+        {"call": "hold", "target": {"fillProbability": 50}, "horizonElapsed": False, "directionHit": True},
+        {"call": "hold", "target": {"fillProbability": "unknown"}, "horizonElapsed": True, "directionHit": True},
+    ])
+    if cal["n"] != 2 or abs(cal["brier"] - 0.04) > 1e-9 or cal["actualPct"] != 50.0:
+        failures.append(f"[calibration] 기대 n=2 brier=0.04 actual=50 ≠ 실제 {cal}")
+
+    # 조기 터치 hold — 확정 적중률에서 빼고 진행중(잠정) 관망으로(dashboard benchmark.test.ts 와 같은 입력).
+    agg = sc.aggregate([
+        {"call": "hold", "status": "적중", "horizonElapsed": False, "directionHit": True,
+         "targetErrorPct": None, "excessReturnPct": -14.0, "opportunityCostPct": 0.0},
+        {"call": "avoid", "status": "적중", "horizonElapsed": False, "directionHit": True,
+         "targetErrorPct": None},
+    ])
+    want = {"resolvedCount": 1, "earlyTouchHoldCount": 1, "holdResolvedCount": 0, "inProgressHoldCount": 1}
+    got = {k: agg[k] for k in want}
+    if got != want:
+        failures.append(f"[early-touch] 기대 {want} ≠ 실제 {got}")
+
+    total = len(data["cases"]) + len(data.get("dedupeCases", [])) + len(data.get("sampleCases", []))
     if failures:
         print(f"❌ 파리티 실패 ({len(failures)}건):")
         for f in failures:

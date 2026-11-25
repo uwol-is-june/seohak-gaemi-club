@@ -593,7 +593,14 @@ TeamDelete를 사용해 팀 리소스를 정리합니다.
 ## 콜 원장 기록 (필수 · TASK-38)
 
 FinalReport의 최종 결론(매수/관망/회피 + 목표 주가 구간)을 **콜 원장**(`data/calls.jsonl`)에
-박제해 사후 채점(대시보드 트랙레코드)이 가능하게 한다. FinalReport 저장 직후 실행:
+박제해 사후 채점(대시보드 트랙레코드)이 가능하게 한다.
+
+> 🔴 **콜을 고르기 전에 보유 여부부터 확인한다** (2026-11-24 — 이 단계가 없어 보유 중 `hold` 21건이 쌓였다):
+> `python3 tools/sync_toss_trades.py` → 보유 중이면 **`keep`**(증액 대기는 `--tranche` 증액 래더),
+> 미보유면 `buy`/`hold`/`avoid`. `keep` 과 `hold` 는 정반대를 예측한다. 보유 중에 `hold` 를 넘기면
+> `record_call.py` 게이트 7 이 막는다. 밴드 상단이 현재가 이상인 `hold` 는 게이트 6 이 막는다(그건 `buy` 다).
+
+FinalReport 저장 직후 실행:
 
 ```bash
 python3 tools/record_call.py \

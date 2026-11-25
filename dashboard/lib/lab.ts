@@ -106,7 +106,12 @@ export function parseLabRows(raw: string): LabRow[] {
       // 손상된 줄 무시 — 기록부 전체를 못 읽는 것보다 낫다
     }
   }
-  return rows;
+  // 끝난 콜에 잘못 붙었다가 새 콜로 소급된 repeat 는 그 새 콜이 대신한다(lab_record.py --backfill ·
+  // 2026-11-24). 남겨두면 같은 실행일에 픽이 둘이 되고, 이번 주 카드가 철회된 옛 콜을 잡는다.
+  const superseded = new Set(
+    rows.map((r) => (r as { backfillOf?: unknown }).backfillOf).filter((v): v is string => typeof v === "string")
+  );
+  return superseded.size ? rows.filter((r) => !superseded.has(r.id)) : rows;
 }
 
 export function horizonEnd(date: string, months: number): string {
@@ -219,6 +224,46 @@ export function groupStats(calls: ScoredLabCall[]): LabGroupStats {
     avgSpyReturnPct: mean(withRet.map((c) => c.spyReturnPct as number)),
     avgExcessPct: mean(withRet.map((c) => c.excessPct as number)),
     beatSpyPct: withRet.length ? (withRet.filter((c) => (c.excessPct as number) > 0).length / withRet.length) * 100 : null,
+  };
+}
+
+/**
+ * 짝 비교(2026-11-24) — **새 추천이 나온 주**의 추천 vs 그 주 대조군만 맞대 본다.
+ *
+ * 왜 따로 내나: 같은 종목이 다음 주에도 1위면 추천은 새 콜이 아니라 `repeat` 로 남고(콜 1건 유지),
+ * 대조군은 매주 새로 뽑힌다. 그래서 groupStats 는 "추천 1건 vs 대조군 N건"이 되고, 둘의 보유 기간·
+ * 진입 시점이 달라 평균끼리 비교가 공정하지 않다. 같은 날 산 한 쌍은 시장 국면이 같다.
+ * 규칙(LAB-SPEC v1)은 바꾸지 않는다 — 사전 등록된 실험을 결과를 본 뒤 고치면 무의미해진다. 평가 방식만 더한다.
+ */
+export interface LabPairedStats {
+  /** 같은 날 추천·대조군이 모두 있고 둘 다 초과수익이 계산된 쌍 */
+  pairs: number;
+  pickAvgExcessPct: number | null;
+  controlAvgExcessPct: number | null;
+  /** 쌍 중 추천 초과수익이 대조군보다 큰 비율(%) */
+  pickWinPct: number | null;
+  /** 짝이 없는 대조군(그 주 추천이 repeat 였거나 없었다) */
+  unpairedControls: number;
+}
+
+export function pairedStats(picks: ScoredLabCall[], controls: ScoredLabCall[]): LabPairedStats {
+  const pickByDate = new Map(picks.map((p) => [p.date, p]));
+  const pairs: [number, number][] = [];
+  let unpaired = 0;
+  for (const c of controls) {
+    const p = pickByDate.get(c.date);
+    if (!p) {
+      unpaired++;
+      continue;
+    }
+    if (p.excessPct != null && c.excessPct != null) pairs.push([p.excessPct, c.excessPct]);
+  }
+  return {
+    pairs: pairs.length,
+    pickAvgExcessPct: mean(pairs.map(([p]) => p)),
+    controlAvgExcessPct: mean(pairs.map(([, c]) => c)),
+    pickWinPct: pairs.length ? (pairs.filter(([p, c]) => p > c).length / pairs.length) * 100 : null,
+    unpairedControls: unpaired,
   };
 }
 
@@ -341,7 +386,14 @@ export function labHealth(
     issues.push({ kind: "no-record", runDate: latestScreen });
   }
   if (latestLog) {
-    const err = latestLog.text.split(/\r?\n/).filter((l) => l.includes("ERROR:")).pop();
+    // "실행 기록이 판단 기록부에 없다" 는 이후 수동 /lab-pick 으로 기록되면 해소된 경고다 —
+    // 그 실행일(로그 파일명 YYYY-MM-DD)이 이제 기록돼 있으면 띄우지 않는다. 다른 ERROR 는 그대로.
+    const logDate = latestLog.file.slice(0, 10);
+    const resolved = (l: string) => l.includes("판단 기록부에 없다") && recordedDates.has(logDate);
+    const err = latestLog.text
+      .split(/\r?\n/)
+      .filter((l) => l.includes("ERROR:") && !resolved(l))
+      .pop();
     if (err) issues.push({ kind: "log-error", file: latestLog.file, line: err.trim() });
   }
   return issues;

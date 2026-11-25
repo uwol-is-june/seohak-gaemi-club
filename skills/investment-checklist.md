@@ -382,7 +382,15 @@ T1이라도 아래 중 하나에 걸리면 **MOS와 무관하게 `buy` 금지 �
 ## 콜 원장 기록 (필수 · TASK-38)
 
 체크리스트 최종 판정을 **콜 원장**(`data/calls.jsonl`)에 박제해 사후 채점(대시보드 트랙레코드)이
-가능하게 한다. 판정을 파일에 저장한 직후, 각 **상장** 종목마다 아래를 실행한다:
+가능하게 한다.
+
+> 🔴 **콜을 고르기 전에 보유 여부부터 확인한다** (2026-11-24): `python3 tools/sync_toss_trades.py` →
+> 보유 중이면 **`keep`**, 미보유면 `buy`/`hold`/`avoid`. 보유 중 `hold` 는 `record_call.py` 게이트 7,
+> 밴드 상단 ≥ 현재가인 `hold` 는 게이트 6 이 막는다.
+> 같은 날 `/investment-team`·`/thesis-tracker` 로 이어서 같은 판단을 다시 기록해도 적중률에는
+> **1건으로 합산**된다(`score_calls.py scoring_sample` — 같은 종목·날짜·콜). 판단이 달라졌다면 그 차이가 논제 충돌로 뜬다.
+
+판정을 파일에 저장한 직후, 각 **상장** 종목마다 아래를 실행한다:
 
 ```bash
 python3 tools/record_call.py \
