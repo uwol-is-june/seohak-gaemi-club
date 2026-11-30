@@ -1,6 +1,22 @@
 {
- "updatedAt": "2026-11-23",
+ "updatedAt": "2026-11-30",
  "weeks": [
+  {
+   "runDate": "2026-11-30",
+   "week": "12월 1주차",
+   "kind": "pick",
+   "repeat": true,
+   "pickedOn": "2026-11-23",
+   "ticker": "ACN",
+   "name": "Accenture",
+   "sector": "Information Technology",
+   "price": 221.17,
+   "target": 356.77,
+   "stop": 187.99,
+   "targetPct": 61.3,
+   "stopPct": -15.0,
+   "horizonMonths": 12
+  },
   {
    "runDate": "2026-11-23",
    "week": "11월 4주차",
