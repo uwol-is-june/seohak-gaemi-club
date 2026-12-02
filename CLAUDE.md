@@ -233,6 +233,17 @@ DB가 주는 유일한 이점인 원격 접근이 성립하지 않았다. 이력
   원장·보고서에 남는 근거다(2026-11-24부터 대시보드 카드에는 목록을 그리지 않는다). 레드라인 조건이
   `미충족`이면 대시보드 처방 칸이 **매도**로 뜨므로, 레드라인 상태도 조건 한 줄로 넘긴다.
 
+### 지표 상시 감시 — 숫자는 기계가 보고, 판단은 스킬이 한다 (TASK-198~200)
+
+- `tools/watch_metrics.py` 가 살아있는 논제 종목의 **가격(급변·래더 도달·추격 금지선·PER 10년 범위)·SEC 공시·조건 규칙**을
+  매일 판정해 `data/_live/alerts.json` 에 쓴다(Stop 훅 12시간 주기 · LLM 0). 대시보드 트랙레코드 '경보' 칩 + 카드의
+  '실시간 밸류에이션'(분모는 `tools/refresh_fundamentals.py` SEC XBRL 캐시 · 새 10-Q 때 자동 갱신).
+- 🔴 **경보는 스킬 권장일 뿐이다** — 자동 실행하지 않고 판단 기록부에 쓰지 않는다. 사건 이후 그 종목에 콜이 기록되면 해소된다.
+- **공시 지표로 판정할 수 있는 조건엔 `[rule: 지표 연산자 값]` 을 붙인다** — `--health-check` 조건과 `--tranche` AND 조건 안에.
+  예: `--health-check "분기 GM 34% 이상 [rule: gm_q >= 34] | 충족"`. 어휘는 `python3 tools/health_rules.py`.
+  연결 GAAP 지표만(세그먼트·조정·가이던스는 캐시에 없다). 틀린 지표명은 `record_call.py` 가 막는다.
+- `data/_live/` 는 .gitignore — 보유 종목이 드러나고 저장소는 public 이다.
+
 ### 🔴 스킬 실행을 미뤘으면 사유 칸에 남긴다 (2026-11-16)
 
 실적·공시 직전이라 "지금 말고 나중에 돌린다"고 정했으면 **그 자리에서**
@@ -510,6 +521,17 @@ python3 tools/fill_probability.py --ticker CEG --target 185 --horizon-months 24
 # 토스 체결 → data/trades.jsonl 동기화 + 잔고 대조 (Stop 훅이 1시간마다 자동 실행)
 python3 tools/sync_toss_trades.py
 python3 tools/sync_toss_trades.py --dry-run   # 쓰지 않고 새 체결·대조만
+
+# 지표 감시 — 살아있는 논제 종목의 가격(급변·래더 도달·추격 금지선)·SEC 공시를 판정해 경보 (TASK-198)
+# LLM 없음·토큰 0. Stop 훅이 12시간마다 백그라운드로 돌리고 새 경보를 다음 응답 끝에 알린다.
+# 결과: data/_live/alerts.json(.gitignore — 보유 종목 노출 방지) → 대시보드 트랙레코드 '경보' 칩
+# 경보는 스킬 권장일 뿐 자동 실행하지 않는다. 사건 이후 그 종목에 콜이 기록되면 자동 해소된다.
+python3 tools/watch_metrics.py
+python3 tools/watch_metrics.py --dry-run
+# 실시간 밸류에이션의 분모(EPS·FCF TTM 등) 캐시 — 감시기가 새 10-Q/10-K 때 자동 갱신 (TASK-199)
+python3 tools/refresh_fundamentals.py AOS --print
+python3 tools/refresh_fundamentals.py --watched
+python3 tools/health_rules.py --survey          # 살아있는 조건 중 [rule:] 후보 (TASK-200)
 
 # track-record.md 보유·관찰 표를 판단 기록부에서 다시 그리기 (record_call·Stop 훅이 자동 실행)
 python3 tools/render_track_record.py

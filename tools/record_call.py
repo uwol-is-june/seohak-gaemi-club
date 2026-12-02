@@ -52,6 +52,7 @@ TRADES = REPO_ROOT / "data" / "trades.jsonl"  # 토스 체결 — 보유 중 hol
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sync_toss_trades import held_on  # noqa: E402
+import health_rules  # noqa: E402
 
 # 콜은 '포지션'이 아니라 '예측'이다. keep(보유 유지)과 hold(관망)는 정반대를 예측하므로
 # 절대 섞어 쓰지 않는다 — keep 은 "이미 갖고 있고 안 떨어진다", hold 는 "아직 안 샀고 내려오길 기다린다".
@@ -167,10 +168,23 @@ def parse_call_date(raw: str | None, price: float | None) -> str:
     return d.isoformat()
 
 
+def _check_rule(text: str, flag: str) -> str | None:
+    """조건 문구 안의 `[rule: ...]`(TASK-200) 를 기록 시점에 검사한다 — 틀린 지표명은 영원히 '판정 불가'로 남는다."""
+    try:
+        _, rule = health_rules.extract(text)
+        if rule:
+            health_rules.parse(rule)
+        return rule
+    except health_rules.RuleError as e:
+        sys.exit(f"오류: {flag} 의 기계 판정 규칙 — {e}\n"
+                 '   예: "분기 매출 YoY +8% 이상 [rule: rev_yoy >= 8]"')
+
+
 def validate_tranches(tranches: list[str] | None) -> None:
     """래더 줄 형식 검사(TASK-143) — 사후 tranche.test.ts 가 아니라 기록 시점에 막는다."""
     for t in tranches or []:
         text = (t or "").strip()
+        _check_rule(text, "--tranche")
         if TRANCHE_NOTE_RE.match(text) or TRANCHE_PRICE_RE.search(text):
             continue
         sys.exit(f"""오류: --tranche "{text}" 는 래더로 읽을 수 없습니다.
@@ -227,7 +241,11 @@ def parse_health_checks(raw: list[str] | None) -> list[dict] | None:
                 f'오류: --health-check 는 "조건 | 충족|미충족|미정" 형식이어야 합니다: {item!r}\n'
                 '   예: --health-check "데이터센터 PPA 추가 체결 | 충족"'
             )
-        out.append({"cond": cond, "status": HEALTH_CHECK_STATUS[key]})
+        rule = _check_rule(cond, "--health-check")
+        row = {"cond": health_rules.extract(cond)[0], "status": HEALTH_CHECK_STATUS[key]}
+        if rule:
+            row["rule"] = rule  # 감시기가 새 분기 캐시로 판정한다(TASK-200) — 판정 결과는 기록부에 쓰지 않는다
+        out.append(row)
     return out
 
 

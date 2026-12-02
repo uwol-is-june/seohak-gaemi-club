@@ -7,7 +7,7 @@
 // 실행(Node 24+ 타입 스트리핑):  node dashboard/lib/tranche.test.ts
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { ladderGating, parseTranche, parseTranches, pricedTranches, topTranchePrice } from "./tranche.ts";
+import { ladderGating, nextOpenTranchePrice, parseTranche, parseTranches, pricedTranches, topTranchePrice } from "./tranche.ts";
 
 const failures: string[] = [];
 function check(name: string, got: unknown, want: unknown) {
@@ -101,6 +101,23 @@ check("빈 입력", parseTranches(undefined).length, 0);
 {
   const g = ladderGating(parseTranches(["AND: 조건만 있고 차수 없음"]));
   check("차수 없는 공통조건: total 0", [g.withCond, g.total], [0, 0]);
+}
+
+{
+  // 체결일 표기도 집행이다 — 다음 매수가 후보에서 빠져야 한다(2026-12-02 SAP).
+  const list = parseTranches(["1차 ≤$212 (12%) — 체결 2026-10-02 $210.98 × 1주", "2차 ≤$200 (44%) — AND 백로그 +20%"]);
+  check("체결일 표기: executed", list[0].executed, true);
+  check("체결일 표기: 다음 매수가", nextOpenTranchePrice(list), 200);
+  check("체결확률은 집행 아님", parseTranche("1차 ≤$100 — 체결확률 18%").executed, false);
+}
+
+{
+  // 기계 판정 규칙 태그는 문구에서 빠지고 rule 로만 남는다(TASK-200).
+  const t = parseTranche("2차 ≤$200 (44%) — AND 분기 매출 YoY +20% 이상 [rule: rev_yoy >= 20]");
+  check("규칙: 조건 문구", t.condition, "분기 매출 YoY +20% 이상");
+  check("규칙: rule", t.rule, "rev_yoy >= 20");
+  check("규칙: 가격 유지", t.price, 200);
+  check("규칙 없음", parseTranche("1차 ≤$255").rule, null);
 }
 
 // ── 2) 실제 원장 전수 ──────────────────────────────────────────────────

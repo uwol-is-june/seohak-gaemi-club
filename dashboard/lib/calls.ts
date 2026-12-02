@@ -21,7 +21,12 @@ export const AVOID_DEFAULT_HORIZON_MONTHS = 12;
 
 // data/calls.jsonl 한 줄 = 콜 하나. record_call.py 가 기록한 불변 스냅샷.
 /** 건강도 근거 한 줄 — 상태 어휘는 셋뿐(record_call.py HEALTH_CHECK_STATUS 가 정규화). */
-export type HealthCheck = { cond: string; status: "met" | "unmet" | "pending" };
+export type HealthCheck = {
+  cond: string;
+  status: "met" | "unmet" | "pending";
+  /** 기계 판정 규칙(TASK-200 · `[rule: ...]`). 감시기가 분기 공시로 판정해 기록과 다르면 경보한다. */
+  rule?: string;
+};
 
 export interface RawCall {
   id: string;

@@ -3,7 +3,7 @@
 // 대시보드는 로컬 전용(npm run dev)이라 파일시스템을 직접 읽는다(보고서도 동일).
 // (콜의 불변성 원칙: 채점은 매 요청마다 라이브로 하되 원장 값은 절대 수정하지 않는다.)
 
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { requireAuth } from "@/lib/api-auth";
 import {
   BENCHMARK_TICKER,
@@ -17,6 +17,7 @@ import {
   type RawCall,
   type TradeRow,
 } from "@/lib/calls";
+import { parseAlertSnapshot } from "@/lib/alerts";
 import { activeDeferrals, parseDeferrals } from "@/lib/deferrals";
 import { mapLimit } from "@/lib/map-limit";
 import { repoPath } from "@/lib/repo-root";
@@ -40,6 +41,40 @@ async function readLedger(): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+// 지표 감시 경보 스냅샷(tools/watch_metrics.py · TASK-198). .gitignore 대상이라 없을 수 있다 — 없으면 경보 없음.
+async function readAlerts(): Promise<string | null> {
+  try {
+    return await readFile(repoPath("data", "_live", "alerts.json"), "utf-8");
+  } catch {
+    return null;
+  }
+}
+
+// 실적 지표 캐시(tools/refresh_fundamentals.py · TASK-199) — 실시간 밸류에이션의 분모. 티커 → 캐시 JSON.
+// .gitignore 대상이라 없을 수 있다 — 없으면 화면이 밸류에이션 블록을 비운다.
+async function readFundamentals(tickers: Set<string>): Promise<Record<string, unknown>> {
+  const dir = repoPath("data", "_live", "fundamentals");
+  let names: string[] = [];
+  try {
+    names = await readdir(dir);
+  } catch {
+    return {};
+  }
+  const out: Record<string, unknown> = {};
+  await Promise.all(
+    names
+      .filter((n) => n.endsWith(".json") && tickers.has(n.slice(0, -5).toUpperCase()))
+      .map(async (n) => {
+        try {
+          out[n.slice(0, -5).toUpperCase()] = JSON.parse(await readFile(`${dir}/${n}`, "utf-8"));
+        } catch {
+          // 깨진 캐시는 건너뛴다 — 다음 갱신이 덮어쓴다
+        }
+      })
+  );
+  return out;
 }
 
 // 실행 보류 메모(tools/record_deferral.py). 없으면 빈 목록 — 화면 본체와 무관하다.
@@ -268,5 +303,8 @@ export async function GET() {
   const { sample, excluded } = scoringSample(scored, trades ? heldOnFromTrades(trades) : null);
   const agg = { ...aggregate(sample), sampleExclusions: excluded };
 
-  return Response.json({ calls: scored, aggregate: agg, deferrals }, { headers: NO_STORE });
+  const alerts = parseAlertSnapshot(await readAlerts());
+  const fundamentals = await readFundamentals(new Set(scored.map((c) => c.ticker.toUpperCase())));
+
+  return Response.json({ calls: scored, aggregate: agg, deferrals, alerts, fundamentals }, { headers: NO_STORE });
 }

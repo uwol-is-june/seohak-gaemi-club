@@ -636,6 +636,14 @@ python3 tools/record_call.py \
 - `--health-check` 는 그 점수의 **근거**다 — 건강도를 매긴 조건(핵심 가정·레드라인)마다 한 줄씩
   `"조건 | 충족|미충족|미정"` 으로 넘긴다. 대시보드가 펼친 논제에 번호를 붙여 "왜 N/10인지"를 보여준다.
   빼면 화면에 '근거 미기록'이 뜬다(TASK-167).
+- **공시 지표로 판정할 수 있는 조건엔 기계 판정 규칙을 붙인다(TASK-200).** 조건 문구 안에
+  `[rule: 지표 연산자 값]` 을 넣으면 감시기(`tools/watch_metrics.py`)가 새 10-Q/10-K 캐시로 판정해
+  **기록과 달라질 때만** 대시보드 경보를 띄운다. 래더 AND 조건(`--tranche`)에도 같은 태그를 쓴다.
+  예: `--health-check "분기 매출 YoY +8% 이상 [rule: rev_yoy >= 8] | 충족"`
+  지표는 `rev_yoy`·`op_margin_q`·`op_margin`·`fcf_margin`·`roe`·`eps_ttm`·`rev_ttm_b`·`fcf_ttm_b`·`net_debt_b` 등
+  (전체 목록·단위: `python3 -c "import sys;sys.path.insert(0,'tools');import health_rules;print(health_rules.__doc__)"`).
+  🔴 회사가 GAAP 로 공시하는 연결 지표만 — 세그먼트·조정(non-GAAP)·수주잔고는 캐시에 없으니 규칙을 붙이지 않는다
+  (틀린 지표명은 `record_call.py` 가 막는다). 판정 결과는 기록부에 쓰이지 않는다 — 반영은 다음 스킬 실행이 한다.
 
 #### 🔴 `hold` 콜에는 체결확률이 필수다 (TASK-99)
 

@@ -157,6 +157,25 @@ def test_health_checks_recorded_and_normalized():
     assert row["healthChecks"] == [{"cond": "A|B 둘 중 하나", "status": "met"}]
 
 
+def test_health_check_rule_extracted_and_validated():
+    # TASK-200 — [rule: ...] 는 cond 에서 빠져 rule 필드로 박제된다.
+    row, _, err = build(f'{BASE} --call keep --health-check "분기 매출 YoY +8% 이상 [rule: rev_yoy >= 8] | 충족"')
+    assert err is None
+    assert row["healthChecks"] == [{"cond": "분기 매출 YoY +8% 이상", "status": "met", "rule": "rev_yoy >= 8"}]
+    # 모르는 지표·틀린 형식은 기록 단계에서 막는다(영원히 '판정 불가'로 남지 않게)
+    _, _, err = build(f'{BASE} --call keep --health-check "X [rule: revenue_growth >= 8] | 충족"')
+    assert err and "모르는 지표" in err
+    _, _, err = build(f'{BASE} --call keep --health-check "X [rule: rev_yoy = 8] | 충족"')
+    assert err and "규칙 형식 오류" in err
+
+
+def test_tranche_rule_validated_and_kept_raw():
+    row, _, err = build(f'{BASE} --call keep --tranche "2차 ≤$90 (40%) — AND 매출 YoY +5% [rule: rev_yoy >= 5]"')
+    assert err is None and row["target"]["tranches"] == ["2차 ≤$90 (40%) — AND 매출 YoY +5% [rule: rev_yoy >= 5]"]
+    _, _, err = build(f'{BASE} --call keep --tranche "2차 ≤$90 — AND x [rule: nope > 1]"')
+    assert err and "--tranche" in err
+
+
 def test_health_checks_format_and_warning():
     _, _, err = build(f'{BASE} --call keep --health-check "상태 없는 조건"')
     assert err and "--health-check" in err

@@ -566,6 +566,14 @@ python3 tools/record_call.py \
   - 논제 파일이 없으면 → 래더·밴드 플래그를 생략한다(빈 값·추정 금지).
 - `hold` + 밴드면 `--fill-probability` 가 필수다(도구가 막는다) — `python3 tools/fill_probability.py` 로 산출.
 - `--health` 와 `--health-check` 는 **값이 그대로여도 매번** 넘긴다(빠지면 화면 건강도가 빈칸이 된다).
+- **공시 지표로 판정할 수 있는 조건엔 기계 판정 규칙을 붙인다(TASK-200).** 조건 문구 안에
+  `[rule: 지표 연산자 값]` 을 넣으면 감시기(`tools/watch_metrics.py`)가 새 10-Q/10-K 캐시로 판정해
+  **기록과 달라질 때만** 대시보드 경보를 띄운다. 래더 AND 조건(`--tranche`)에도 같은 태그를 쓴다.
+  예: `--health-check "분기 매출 YoY +8% 이상 [rule: rev_yoy >= 8] | 충족"`
+  지표는 `rev_yoy`·`op_margin_q`·`op_margin`·`fcf_margin`·`roe`·`eps_ttm`·`rev_ttm_b`·`fcf_ttm_b`·`net_debt_b` 등
+  (전체 목록·단위: `python3 -c "import sys;sys.path.insert(0,'tools');import health_rules;print(health_rules.__doc__)"`).
+  🔴 회사가 GAAP 로 공시하는 연결 지표만 — 세그먼트·조정(non-GAAP)·수주잔고는 캐시에 없으니 규칙을 붙이지 않는다
+  (틀린 지표명은 `record_call.py` 가 막는다). 판정 결과는 기록부에 쓰이지 않는다 — 반영은 다음 스킬 실행이 한다.
 - 같은 주(7일 안)에 `/thesis-tracker` 가 이미 콜을 냈어도 기록한다 — 판정이 같으면 나란히 서고,
   다르면 대시보드가 **충돌**로 띄운다. 그 충돌이 바로 확인해야 할 신호다. 7일보다 오래된 다른 스킬의
   콜은 이 콜이 자동으로 대체한다(TASK-170).

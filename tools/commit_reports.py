@@ -92,6 +92,14 @@ DATA_RELS = (LEDGER_REL, CALIBRATION_REL, DEFERRALS_REL, *LAB_RELS)
 # 토스 동기화 주기(분). 토스 주문 조회는 호출 한도가 있고 매 응답마다 부를 이유가 없다.
 TOSS_SYNC_EVERY_MIN = 60
 
+# 지표 감시기(tools/watch_metrics.py · TASK-198) 주기(시간). 일봉·공시 기준이라 하루 2번이면 충분하다.
+WATCH_EVERY_HOURS = 12
+# 감시기를 띄운 뒤 이 시간 안에는 다시 띄우지 않는다(실행 중 연속 응답에 중복 실행 방지).
+WATCH_SPAWN_GUARD_MIN = 10
+LIVE_DIR = REPO_ROOT / "data" / "_live"
+WATCH_SPAWNED = LIVE_DIR / ".watch-spawned"
+WATCH_NOTIFIED = LIVE_DIR / ".watch-notified.json"
+
 
 def ledger_changed(rel: str = LEDGER_REL) -> bool:
     # --untracked-files=all: 처음 생긴 파일(?? 상태)도 잡는다.
@@ -117,6 +125,52 @@ def sync_toss() -> None:
         emit("\n".join(lines[:8]) + ("\n…" if len(lines) > 8 else ""))
 
 
+def watch_metrics() -> None:
+    """지표 감시기(TASK-198). ① 새 경보가 있으면 알린다 ② 스냅샷이 낡았으면 백그라운드로 다시 돌린다.
+
+    감시기는 종목당 Yahoo·SEC 를 조회해 수십 초가 걸릴 수 있다 — 훅이 기다리면 매 응답 끝이 느려지므로
+    분리 실행하고, 결과는 **다음** 응답 끝에 알린다. 어떤 실패도 세션을 막지 않는다."""
+    try:
+        sys.path.insert(0, str(REPO_ROOT / "tools"))
+        import time
+        import watch_metrics as wm
+
+        snap = wm.read_snapshot()
+        if snap:
+            try:
+                seen = set(json.loads(WATCH_NOTIFIED.read_text(encoding="utf-8")))
+            except (OSError, ValueError):
+                seen = set()
+            ids = [a["id"] for a in snap.get("alerts", [])]
+            fresh = [a for a in snap.get("alerts", []) if a["id"] not in seen]
+            if fresh:
+                lines = [wm.describe(a) for a in fresh[:6]]
+                more = f"\n… 외 {len(fresh) - 6}건" if len(fresh) > 6 else ""
+                emit("지표 감시 새 경보 (대시보드 트랙레코드 탭):\n" + "\n".join(lines) + more)
+            # 해소된 경보는 목록에서 빠진다 — 다시 생기면 다시 알린다.
+            WATCH_NOTIFIED.parent.mkdir(parents=True, exist_ok=True)
+            WATCH_NOTIFIED.write_text(json.dumps(ids), encoding="utf-8")
+
+        if not wm.stale(WATCH_EVERY_HOURS):
+            return
+        try:
+            if time.time() - WATCH_SPAWNED.stat().st_mtime < WATCH_SPAWN_GUARD_MIN * 60:
+                return
+        except OSError:
+            pass
+        LIVE_DIR.mkdir(parents=True, exist_ok=True)
+        WATCH_SPAWNED.write_text("", encoding="utf-8")
+        kw: dict = {"cwd": str(REPO_ROOT), "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,
+                    "stdin": subprocess.DEVNULL}
+        if sys.platform == "win32":
+            kw["creationflags"] = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP  # type: ignore[attr-defined]
+        else:
+            kw["start_new_session"] = True
+        subprocess.Popen([sys.executable, str(REPO_ROOT / "tools" / "watch_metrics.py")], **kw)
+    except Exception:  # noqa: BLE001 — 훅은 세션을 막지 않는다
+        return
+
+
 def sync_track_record() -> None:
     """track-record.md 표를 기록부에서 다시 그린다(TASK-172). record_call.py 가 이미 하지만,
     기록부를 다른 경로로 고친 경우의 안전망이다. 실패해도 커밋은 계속한다."""
@@ -132,9 +186,20 @@ def sync_track_record() -> None:
         emit(f"⚠️ track-record.md 표 갱신 실패 — {type(e).__name__}: {e}")
 
 
+_MESSAGES: list[str] = []
+
+
 def emit(message: str) -> None:
+    """메시지를 모은다 — 훅 규약상 stdout 은 JSON **한 줄**이어야 하므로 끝에 flush() 가 한 번에 낸다.
+    (토스 체결 알림 · 감시 경보 · 커밋 결과가 한 응답에서 함께 나올 수 있다.)"""
+    _MESSAGES.append(message)
+
+
+def flush() -> None:
     """Claude Code 훅 규약: stdout 에 JSON 한 줄. systemMessage 는 사용자에게 표시된다."""
-    print(json.dumps({"systemMessage": message}, ensure_ascii=False))
+    if _MESSAGES:
+        print(json.dumps({"systemMessage": "\n".join(_MESSAGES)}, ensure_ascii=False))
+        _MESSAGES.clear()
 
 
 def main() -> int:
@@ -144,6 +209,7 @@ def main() -> int:
 
     if not args.dry_run:
         sync_toss()
+        watch_metrics()
         sync_track_record()
     targets, deleted = changed_reports()
     # 판단 기록부도 같은 이력·백업 대상이다(TASK-172) — 표의 원본이 커밋 안 된 채 남지 않게.
@@ -200,8 +266,10 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    code = 0
     try:
-        sys.exit(main())
+        code = main()
     except Exception as e:  # 훅이 죽어도 세션은 살린다
         emit(f"⚠️ 보고서 커밋 훅 오류: {type(e).__name__}: {e}")
-        sys.exit(0)
+    flush()
+    sys.exit(code)

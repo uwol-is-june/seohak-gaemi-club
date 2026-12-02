@@ -1,0 +1,46 @@
+// 지표 감시 경보 스냅샷 파서 테스트 (TASK-198).  실행: node dashboard/lib/alerts.test.ts
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { alertsByTicker, alertTitle, parseAlertSnapshot, topSeverity, type MetricAlert } from "./alerts.ts";
+
+const A = (over: Partial<MetricAlert>): MetricAlert => ({
+  id: "X:move-1d:2026-12-01",
+  ticker: "XYZ",
+  trigger: "move-1d",
+  severity: "high",
+  since: "2026-12-01",
+  title: "당일 +10.9%",
+  detail: "종가 $182",
+  skill: "/news-pulse",
+  ...over,
+});
+
+test("파일 없음·깨진 JSON 은 빈 스냅샷", () => {
+  assert.deepEqual(parseAlertSnapshot(null).alerts, []);
+  assert.deepEqual(parseAlertSnapshot("{oops").alerts, []);
+});
+
+test("모양이 다른 항목은 버린다", () => {
+  const raw = JSON.stringify({
+    generatedAt: "2026-12-02T00:00:00+00:00",
+    asOfClose: "2026-12-01",
+    alerts: [A({}), { ticker: "BAD" }, A({ severity: "low" as never })],
+  });
+  const s = parseAlertSnapshot(raw);
+  assert.equal(s.alerts.length, 1);
+  assert.equal(s.asOfClose, "2026-12-01");
+});
+
+test("종목별 묶음 · high 먼저 · 대표 등급", () => {
+  const m = alertsByTicker([A({ severity: "mid", title: "추격" }), A({ title: "급등" }), A({ ticker: "abc" })]);
+  assert.deepEqual(m.get("XYZ")?.map((a) => a.title), ["급등", "추격"]);
+  assert.equal(topSeverity(m.get("XYZ") ?? []), "high");
+  assert.equal(topSeverity([A({ severity: "mid" })]), "mid");
+  assert.equal(topSeverity([]), null);
+  assert.ok(m.has("ABC"));
+});
+
+test("툴팁에 스킬이 있으면 화살표로", () => {
+  assert.match(alertTitle([A({})]), /당일 \+10\.9% → \/news-pulse/);
+  assert.doesNotMatch(alertTitle([A({ skill: "" })]), /→/);
+});

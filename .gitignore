@@ -37,3 +37,6 @@ logs/lab-pick/
 data/.toss-sync.json
 # 토스 체결 내역(실제 보유·매매가) — 공개 저장소에 올리지 않는다. 로컬 파일만 원본이다.
 data/trades.jsonl
+
+# 지표 감시기 스냅샷·경보 캐시(TASK-198~) — 보유 종목이 드러나므로 공개 저장소에 올리지 않는다
+data/_live/

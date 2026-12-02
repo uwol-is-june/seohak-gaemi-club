@@ -12,6 +12,8 @@ import type { Holding } from "@/lib/toss";
 import { holdingsCache, hydratePortfolioCache, commitHoldings, fetchHoldingsShared } from "@/lib/portfolio-cache";
 import { Delta, StatusChip } from "./primitives";
 import type { ActiveDeferral } from "@/lib/deferrals";
+import { fmtCap, liveMetrics, PE_ZONE_LABEL, type FundamentalsCache } from "@/lib/live-metrics";
+import { alertsByTicker, alertTitle, topSeverity, type AlertSnapshot, type MetricAlert } from "@/lib/alerts";
 import { LadderChart } from "./LadderChart";
 import { PriceHistoryChart } from "./track-record/PriceHistoryChart";
 import { ReportModal } from "./ReportModal";
@@ -85,6 +87,11 @@ export function TrackRecordView({ refreshKey = 0 }: { refreshKey?: number } = {}
   const [calls, setCalls] = useState<ScoredCall[] | null>(null);
   // 실행 보류 메모(tools/record_deferral.py) — "왜 아직 안 돌렸나". 종목당 최대 1건.
   const [deferrals, setDeferrals] = useState<Map<string, ActiveDeferral>>(new Map());
+  // 지표 감시 경보(tools/watch_metrics.py · TASK-198) — 가격·공시 사건과 권장 스킬. 판정은 감시기가 한다.
+  const [alertSnap, setAlertSnap] = useState<AlertSnapshot | null>(null);
+  const alertMap = useMemo(() => alertsByTicker(alertSnap?.alerts ?? []), [alertSnap]);
+  // 실적 지표 캐시(TASK-199) — 실시간 밸류에이션의 분모. 티커 → 캐시.
+  const [fundamentals, setFundamentals] = useState<Record<string, FundamentalsCache>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [modalPath, setModalPath] = useState<string | null>(null);
@@ -110,6 +117,8 @@ export function TrackRecordView({ refreshKey = 0 }: { refreshKey?: number } = {}
           setCalls(Array.isArray(d.calls) ? d.calls : []);
           const defs: ActiveDeferral[] = Array.isArray(d.deferrals) ? d.deferrals : [];
           setDeferrals(new Map(defs.map((x) => [x.ticker, x])));
+          setAlertSnap(d.alerts && Array.isArray(d.alerts.alerts) ? (d.alerts as AlertSnapshot) : null);
+          setFundamentals(d.fundamentals && typeof d.fundamentals === "object" ? d.fundamentals : {});
         }
       })
       .catch((e) => setError(String(e)))
@@ -330,6 +339,8 @@ export function TrackRecordView({ refreshKey = 0 }: { refreshKey?: number } = {}
             </div>
           </div>
 
+          <AlertSummary snap={alertSnap} />
+
           {!holdingsReady && (
             <p className="mb-3 text-[11px] text-warn">
               보유 정보를 불러오지 못해 <span className="text-body">보유·관찰 분리가 비활성</span>입니다 — 전체만
@@ -369,6 +380,8 @@ export function TrackRecordView({ refreshKey = 0 }: { refreshKey?: number } = {}
                   excluded={holdingsReady && axisOf(g) === "excluded"}
                   avgPrice={avgPriceByTicker[g.ticker] ?? null}
                   deferral={deferrals.get(g.ticker) ?? null}
+                  alerts={alertMap.get(g.ticker) ?? []}
+                  fundamentals={fundamentals[g.ticker] ?? null}
                   open={openTickers.has(g.ticker)}
                   onToggle={() => toggleTicker(g.ticker)}
                   onOpenReport={setModalPath}
@@ -394,6 +407,8 @@ function TickerCard({
   excluded,
   avgPrice,
   deferral,
+  alerts,
+  fundamentals,
   open,
   onToggle,
   onOpenReport,
@@ -403,6 +418,8 @@ function TickerCard({
   excluded: boolean;
   avgPrice: number | null;
   deferral: ActiveDeferral | null;
+  alerts: MetricAlert[];
+  fundamentals: FundamentalsCache | null;
   open: boolean;
   onToggle: () => void;
   onOpenReport: (path: string) => void;
@@ -535,6 +552,17 @@ function TickerCard({
                   {held ? "재평가 필요" : "제외 후보"}
                 </span>
               )}
+              {alerts.length > 0 && (
+                <StatusChip
+                  tone={topSeverity(alerts) === "high" ? "danger" : "warn"}
+                  size="sm"
+                  dot
+                  title={alertTitle(alerts)}
+                  className="whitespace-nowrap py-0.5 text-[9px]"
+                >
+                  경보{alerts.length > 1 ? ` ${alerts.length}` : ""}
+                </StatusChip>
+              )}
               {deferral && (
                 <StatusChip
                   tone={deferral.due ? "info" : "warn"}
@@ -663,6 +691,8 @@ function TickerCard({
               비운 채 세로 두 칸을 먹었다. 한쪽만 있으면 flex-1 이 폭을 전부 가져가므로
               단독일 때 모양은 예전과 같다. md 미만에서는 다시 세로로 접힌다. */}
           {/* 실행 보류 — 옛 사유보다 먼저 읽혀야 한다. 갱신 배너가 함께 떠도 "왜 아직 안 돌렸나"를 답한다. */}
+          {alerts.length > 0 && <AlertNote alerts={alerts} ticker={group.ticker} />}
+          <LiveValuation f={fundamentals} price={priceNow} fairValue={lead?.target?.fairValue ?? null} />
           {deferral && <DeferralNote d={deferral} ticker={group.ticker} />}
 
           {(conflict || refresh.length > 0) && (
@@ -729,6 +759,111 @@ function TickerCard({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// ── 지표 감시 경보 (TASK-198) ─────────────────────────────────────────────
+// 감시기가 언제 돌았는지가 보여야 "경보 없음"을 믿을 수 있다 — 기준 종가와 실행 시각을 함께 적는다.
+function AlertSummary({ snap }: { snap: AlertSnapshot | null }) {
+  if (!snap || !snap.generatedAt) {
+    return (
+      <p className="mb-3 text-[11px] text-mute">
+        지표 감시 기록 없음 — <span className="font-mono">python3 tools/watch_metrics.py</span> (응답 종료 훅이 12시간마다 자동 실행)
+      </p>
+    );
+  }
+  const high = snap.alerts.filter((a) => a.severity === "high").length;
+  const ran = new Date(snap.generatedAt).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  return (
+    <p className="mb-3 text-[11px] text-mute">
+      지표 감시 · 기준 종가 {snap.asOfClose ?? "—"} · {ran} 실행 ·{" "}
+      {snap.alerts.length === 0 ? (
+        <span className="text-body">경보 없음</span>
+      ) : (
+        <span className="text-body">
+          경보 {snap.alerts.length}건{high > 0 ? ` (긴급 ${high})` : ""}
+        </span>
+      )}
+    </p>
+  );
+}
+
+function AlertNote({ alerts, ticker }: { alerts: MetricAlert[]; ticker: string }) {
+  return (
+    <div className="mb-2 rounded-xl bg-canvas-soft px-3 py-2">
+      <div className="eyebrow mb-1 text-[9px] text-danger">지표 감시 경보</div>
+      <ul className="flex flex-col gap-1">
+        {alerts.map((a) => (
+          <li key={a.id} className="flex flex-wrap items-baseline gap-x-1.5 text-[11px] leading-snug">
+            <StatusChip tone={a.severity === "high" ? "danger" : "warn"} size="sm" className="text-[9px]">
+              {a.severity === "high" ? "긴급" : "주의"}
+            </StatusChip>
+            <span className="font-medium text-ink">{a.title}</span>
+            {a.skill && (
+              <span className="font-mono text-[12px] leading-none text-ink">
+                → {a.skill} {ticker}
+              </span>
+            )}
+            <span className="text-body">{a.detail}</span>
+            <span className="text-[10px] text-mute">{a.since}~</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// ── 실시간 밸류에이션 (TASK-199) ──────────────────────────────────────────
+// 분모(EPS·FCF·주식수)는 최근 분기 공시, 분자는 지금 주가. 기준 분기를 반드시 함께 적는다 —
+// 그래야 "실시간 PER"이 사실은 지난 분기 EPS 로 나눈 값이라는 게 보인다.
+function LiveValuation({ f, price, fairValue }: { f: FundamentalsCache | null; price: number | null; fairValue: number | null }) {
+  const m = liveMetrics(f, price);
+  if (!m) return null;
+  const ivPct = price != null && fairValue != null && fairValue > 0 ? (price / fairValue) * 100 : null;
+  const pct = (v: number | null, d = 1) => (v == null ? "—" : `${v.toFixed(d)}%`);
+  const cells: { label: string; value: string; note?: string; title?: string }[] = [
+    {
+      label: "PER (TTM)",
+      value: m.pe == null ? "—" : `${m.pe.toFixed(1)}x`,
+      note: m.epsInflated
+        ? "순이익>영업이익 · PER 과소"
+        : m.peHistoryShort
+          ? `이력 ${f?.peHistory?.years}년 · 비교 생략`
+          : m.peZone && f?.peHistory
+            ? `10년 ${f.peHistory.min}~${f.peHistory.median10}~${f.peHistory.p75}x · ${PE_ZONE_LABEL[m.peZone]}`
+            : undefined,
+      title: m.epsInflated
+        ? "순이익이 영업이익보다 크다 — 지분 평가이익 등 영업 외 이익이 EPS 를 부풀려 PER 이 실제보다 낮아 보인다"
+        : undefined,
+    },
+    { label: "FCF yield", value: pct(m.fcfYieldPct) },
+    { label: "시가총액", value: fmtCap(m.marketCap) },
+    { label: "현재가/내재가치", value: pct(ivPct, 0) },
+    { label: "분기 매출 YoY", value: m.revenueYoyPct == null ? "—" : `${m.revenueYoyPct >= 0 ? "+" : ""}${m.revenueYoyPct.toFixed(1)}%` },
+    { label: "영업이익률 TTM", value: pct(m.opMarginTtmPct) },
+    { label: "ROE", value: pct(m.roePct) },
+  ];
+  return (
+    <div className="mb-2 rounded-xl bg-canvas-soft px-3 py-2">
+      <div className="mb-1.5 flex flex-wrap items-baseline gap-x-2">
+        <span className="eyebrow text-[9px]">실시간 밸류에이션</span>
+        <span className="text-[10px] text-mute">
+          분모 기준 {m.asOfEnd} {m.asOfForm ?? ""}
+          {m.asOfFiled ? ` (${m.asOfFiled} 제출)` : ""} · 주가는 현재가
+          {!m.priced && m.currency !== "USD" ? ` · 보고통화 ${m.currency}라 가격 비율 생략` : ""}
+        </span>
+      </div>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-4 md:grid-cols-7">
+        {cells.map((c) => (
+          <div key={c.label} className="min-w-0" title={c.title ?? c.note}>
+            <dt className="text-[10px] text-mute">{c.label}</dt>
+            <dd className="font-mono text-[12.5px] text-ink">{c.value}</dd>
+            {/* 잘리면 경고의 핵심이 안 보인다(2026-12-02 GOOGL) — 줄바꿈을 허용한다 */}
+            {c.note && <dd className="break-keep text-[9.5px] leading-tight text-mute">{c.note}</dd>}
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }

@@ -41,6 +41,8 @@ export interface Tranche {
   caveat: string | null;
   /** 이미 산 차수("… · 집행 완료 1주 @$324.49"). 다음 매수가 후보에서 빠진다. */
   executed: boolean;
+  /** 기계 판정 규칙(`[rule: ...]` 안쪽). 감시기가 분기 공시로 판정한다(TASK-200). 없으면 null. */
+  rule?: string | null;
 }
 
 // 여러 표기를 한 번에 받는다: "≤$185", "<=$185", "$185", "≤ $1,850.50"
@@ -53,7 +55,10 @@ const LADDER_NOTE_RE = /^AND\s*[:：]/i;
 const TAIL_SPLIT_RE = /\s[—–]\s/;
 // 이미 산 차수 표기("집행 완료", "집행됨"). 보유 종목의 증액 래더는 1차가 스타터로 이미 집행된 채
 // 기록된다 — 이걸 다음 매수가로 읽으면 "산 가격 아래 = 도달"이 떠 매수 신호처럼 보인다(2026-10-29 GOOGL).
-const EXECUTED_RE = /집행\s*(완료|됨)/;
+// "체결 2026-10-02 $210.98 × 1주" 처럼 체결일을 적은 표기도 집행이다(2026-12-02 SAP — 집행된 1차가
+// 다음 매수가로 읽혀 '도달' 경보가 떴다). 날짜가 붙은 경우만 본다("체결확률"과 구별).
+// tools/watch_metrics.py _EXEC_RE 와 같아야 한다.
+const EXECUTED_RE = /집행\s*(완료|됨)|체결\s*\d{4}-\d{2}-\d{2}/;
 
 function toNumber(s: string): number | null {
   const n = Number(s.replace(/,/g, ""));
@@ -77,8 +82,18 @@ function readWeight(inner: string): { weightPct: number | null; weightNote: stri
   return { weightPct: null, weightNote: t || null };
 }
 
+// 기계 판정 규칙 `[rule: rev_yoy >= 8]`(TASK-200 · tools/health_rules.py). 감시기가 읽는 태그라
+// 화면 문구에서는 걷어내고 `rule` 필드로만 남긴다.
+const RULE_TAG_RE = /\s*\[\s*rule\s*:\s*([^\]]*)\]/i;
+
 /** 래더 한 줄을 구조화한다. 어떤 입력이 와도 예외 없이 Tranche 를 돌려준다. */
 export function parseTranche(raw: string): Tranche {
+  const ruleM = RULE_TAG_RE.exec(raw ?? "");
+  const parsed = parseTrancheText((raw ?? "").replace(RULE_TAG_RE, ""));
+  return { ...parsed, raw: (raw ?? "").trim(), rule: ruleM ? ruleM[1].trim() : null };
+}
+
+function parseTrancheText(raw: string): Tranche {
   const text = (raw ?? "").trim();
   const base: Tranche = {
     raw: text,

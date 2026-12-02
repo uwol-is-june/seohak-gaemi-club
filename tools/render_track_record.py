@@ -142,9 +142,13 @@ def _money(v) -> str:
     return f"${v:,.2f}" if isinstance(v, (int, float)) else "—"
 
 
+RULE_TAG_RE = re.compile(r"\s*\[\s*rule\s*:[^\]]*\]", re.I)
+
+
 def _ladder(c: dict) -> str:
     t = c.get("target") or {}
-    lines = [_esc(x) for x in t.get("tranches") or []]
+    # `[rule: ...]` 기계 판정 규칙(TASK-200)은 감시기용이라 사람이 읽는 표에서는 걷어낸다.
+    lines = [_esc(RULE_TAG_RE.sub("", x).strip()) for x in t.get("tranches") or []]
     h = t.get("horizonMonths")
     if not lines:
         lo, hi = t.get("low"), t.get("high")
