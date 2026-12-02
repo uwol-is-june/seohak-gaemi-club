@@ -281,6 +281,21 @@ export function TrackRecordView({ refreshKey = 0 }: { refreshKey?: number } = {}
 
       {calls && calls.length > 0 && (
         <>
+          {/* 🔴 이 화면의 첫 질문은 "오늘 뭘 해야 하나"다(2026-12-02 UX 정리). 카드를 하나씩 펼치지
+              않아도 전 종목의 할 일(경보·갱신·실행 시점)이 맨 위에 모인다. 종목명을 누르면 그 카드가 열린다. */}
+          <TodayPanel
+            groups={groups.filter((g) => !holdingsReady || axisOf(g) !== "excluded")}
+            alertMap={alertMap}
+            deferrals={deferrals}
+            snap={alertSnap}
+            onOpen={(t) => {
+              setOpenTickers((prev) => new Set(prev).add(t));
+              requestAnimationFrame(() =>
+                document.getElementById(`tr-card-${t}`)?.scrollIntoView({ behavior: "smooth", block: "start" })
+              );
+            }}
+          />
+
           {/* 대상 축 탭 + 일괄 펼치기 — 한 줄. 실적 캘린더의 축 탭과 같은 어휘·모양. */}
           <div className="mb-3 flex items-center justify-between gap-3 flex-wrap">
             <div
@@ -338,8 +353,6 @@ export function TrackRecordView({ refreshKey = 0 }: { refreshKey?: number } = {}
               )}
             </div>
           </div>
-
-          <AlertSummary snap={alertSnap} />
 
           {!holdingsReady && (
             <p className="mb-3 text-[11px] text-warn">
@@ -497,7 +510,7 @@ function TickerCard({
   }, [group]);
 
   return (
-    <div className="rounded-2xl bg-canvas-card">
+    <div id={`tr-card-${group.ticker}`} className="scroll-mt-20 rounded-2xl bg-canvas-card">
       {/* 헤더 — 누르면 펼친다. 종목 · 상태 칩 · 현재가 · 전일 대비 */}
       <button
         onClick={onToggle}
@@ -737,29 +750,126 @@ function TickerCard({
   );
 }
 
-// ── 지표 감시 경보 (TASK-198) ─────────────────────────────────────────────
-// 감시기가 언제 돌았는지가 보여야 "경보 없음"을 믿을 수 있다 — 기준 종가와 실행 시각을 함께 적는다.
-function AlertSummary({ snap }: { snap: AlertSnapshot | null }) {
-  if (!snap || !snap.generatedAt) {
-    return (
-      <p className="mb-3 text-[11px] text-mute">
-        지표 감시 기록 없음 — <span className="font-mono">python3 tools/watch_metrics.py</span> (응답 종료 훅이 12시간마다 자동 실행)
-      </p>
-    );
+// ── 오늘 할 일 — 전 종목 (2026-12-02 UX 정리) ──────────────────────────────
+// 경보(TASK-198)·실행 시점이 된 보류·갱신 필요를 종목 구분 없이 한 목록으로. 우선순위:
+// 긴급 경보 → 실행 시점 도래 → 갱신 필요 → 주의 경보. 아직 날짜가 안 된 보류는 할 일이 아니라 뺀다.
+// 감시기가 언제 돌았는지가 보여야 "할 일 없음"을 믿을 수 있다 — 머리에 기준 종가·실행 시각을 적는다.
+type TodayItem = {
+  key: string;
+  ticker: string;
+  rank: number;
+  tone: "danger" | "warn" | "info";
+  label: string;
+  title: string;
+  command?: string;
+};
+const TODAY_SHOW = 6;
+
+function TodayPanel({
+  groups,
+  alertMap,
+  deferrals,
+  snap,
+  onOpen,
+}: {
+  groups: ThesisGroup[];
+  alertMap: Map<string, MetricAlert[]>;
+  deferrals: Map<string, ActiveDeferral>;
+  snap: AlertSnapshot | null;
+  onOpen: (ticker: string) => void;
+}) {
+  const [all, setAll] = useState(false);
+  const items: TodayItem[] = [];
+  for (const g of groups) {
+    const t = g.ticker;
+    for (const a of alertMap.get(t) ?? []) {
+      items.push({
+        key: a.id,
+        ticker: t,
+        rank: a.severity === "high" ? 0 : 3,
+        tone: a.severity === "high" ? "danger" : "warn",
+        label: a.severity === "high" ? "긴급" : "주의",
+        title: a.title,
+        command: a.skill ? `${a.skill} ${t}` : undefined,
+      });
+    }
+    const d = deferrals.get(t);
+    if (d?.due) {
+      items.push({
+        key: `${t}:deferral`,
+        ticker: t,
+        rank: 1,
+        tone: "info",
+        label: "실행 시점",
+        title: d.why ? `보류했던 실행 — ${d.why}` : "보류했던 실행",
+        command: d.skill ? `/${d.skill} ${t}` : undefined,
+      });
+    }
+    for (const f of g.refresh) {
+      items.push({
+        key: `${t}:refresh:${f.skill}`,
+        ticker: t,
+        rank: 2,
+        tone: "info",
+        label: "갱신",
+        title: f.reasons[0] ?? `${f.skill} 다시 실행`,
+        command: `/${f.skill} ${t}`,
+      });
+    }
   }
-  const high = snap.alerts.filter((a) => a.severity === "high").length;
-  const ran = new Date(snap.generatedAt).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  items.sort((a, b) => a.rank - b.rank || a.ticker.localeCompare(b.ticker));
+  const shown = all ? items : items.slice(0, TODAY_SHOW);
+  const ran =
+    snap?.generatedAt &&
+    new Date(snap.generatedAt).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+
   return (
-    <p className="mb-3 text-[11px] text-mute">
-      지표 감시 · 기준 종가 {snap.asOfClose ?? "—"} · {ran} 실행 ·{" "}
-      {snap.alerts.length === 0 ? (
-        <span className="text-body">경보 없음</span>
-      ) : (
-        <span className="text-body">
-          경보 {snap.alerts.length}건{high > 0 ? ` (긴급 ${high})` : ""}
+    <section className="mb-6 rounded-2xl bg-canvas-card p-5">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-[17px] font-bold text-ink">
+          오늘 할 일 <span className="ml-1 font-mono text-[15px] text-mute">{items.length}</span>
+        </h3>
+        <span className="text-[12px] text-mute" title="tools/watch_metrics.py — 응답 종료 훅이 12시간마다 자동 실행">
+          {ran ? `지표 감시 ${ran} · 종가 ${snap?.asOfClose ?? "—"} 기준` : "지표 감시 기록 없음"}
         </span>
+      </div>
+      {items.length === 0 ? (
+        <p className="text-[14px] text-body">지금 확인할 종목이 없습니다.</p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-canvas-soft">
+          {shown.map((it) => (
+            <li key={it.key} className="flex flex-col gap-2 py-2.5 first:pt-0 last:pb-0 md:flex-row md:items-center md:gap-3">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <StatusChip tone={it.tone} size="sm" className="w-[64px] justify-center">
+                  {it.label}
+                </StatusChip>
+                <button
+                  type="button"
+                  onClick={() => onOpen(it.ticker)}
+                  className="w-14 shrink-0 text-left font-mono text-[14px] font-bold text-ink underline-offset-2 hover:underline"
+                  title={`${it.ticker} 카드 열기`}
+                >
+                  {it.ticker}
+                </button>
+                <span className="min-w-0 truncate text-[13.5px] text-body" title={it.title}>
+                  {it.title}
+                </span>
+              </div>
+              {it.command && <CopyCommand command={it.command} size="sm" className="shrink-0 self-start md:self-center" />}
+            </li>
+          ))}
+        </ul>
       )}
-    </p>
+      {items.length > TODAY_SHOW && (
+        <button
+          type="button"
+          onClick={() => setAll((v) => !v)}
+          className="mt-2 min-h-8 rounded-lg px-2 text-[12px] text-mute transition-colors hover:bg-canvas-soft hover:text-ink"
+        >
+          {all ? "접기" : `${items.length - TODAY_SHOW}건 더 보기`}
+        </button>
+      )}
+    </section>
   );
 }
 

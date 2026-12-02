@@ -58,6 +58,16 @@ export function navViewOfTab(tab: string): NavView {
 
 // 탭별 상단바 라벨(eyebrow = GeistMono 대문자, title = 한글). 리서치 프로세스(flows)
 // 탭은 여기 없고 activeFlow.title 로 폴백한다. 분야 탭도 여기 없고 분야명으로 폴백한다.
+// 화면 제목 밑 한 줄 — "이 화면은 무엇을 답하나"(2026-12-02 UX 정리). 실험실이 이 방식으로 이미 잘 읽혔다.
+export const TAB_SUBTITLES: Record<string, string> = {
+  "portfolio-overview": "내 보유 종목과 오늘 크게 움직인 종목",
+  "track-record": "오늘 할 일 · 종목별 매수 계획 · 판단 채점",
+  earnings: "보유 종목 실적 발표 일정 — 발표 뒤 /earnings-team",
+  portfolio: "분기마다 한 번 보유 전체를 점검",
+  "bottleneck-signals": "매일 자동으로 스캔한 공급망 병목 신호",
+  lab: "규칙만으로 고른 이번 주 종목 — 기존 판단과 독립된 실험",
+};
+
 export const TAB_HEADERS: Record<string, { title: string }> = {
   "portfolio-overview": { title: "포트폴리오" },
   "track-record": { title: "트랙레코드" },

@@ -211,10 +211,37 @@ export function EarningsCalendar({
           {rows.map(({ key, ticker, sub, call, day }) => {
             const cl = call ? CALL_LABEL[call.call] ?? CALL_LABEL.hold : null;
             return (
-              <div key={key} className="flex items-center gap-3 py-2.5">
+              // 🔴 한 줄 = 언제 · 무엇 · 할 일(2026-12-02 UX 정리). 예전엔 D-day 가 오른쪽 끝 작은 글자였고
+              // 날짜·직전·다음·콜이 한 줄에 몰려 "언제 발표하나"가 눈에 안 들어왔다. D-day 를 맨 앞 큰 글자로,
+              // 직전·콜 날짜는 툴팁으로 내린다.
+              <div
+                key={key}
+                className="flex items-center gap-4 py-3"
+                title={[
+                  day.prevDate ? `직전 실적 ${day.prevDate}${day.prevSince != null ? ` (D+${day.prevSince})` : ""}` : "",
+                  day.nextDate ? `다음 ${day.nextDate}` : "",
+                  call ? `마지막 판단 ${call.date}` : "",
+                ]
+                  .filter(Boolean)
+                  .join("\n") || undefined}
+              >
+                <div className="flex w-20 shrink-0 flex-col">
+                  {/* D-43 같은 짧은 값만 크게 — '발표일 미상'·'오늘 발표'는 칸을 넘지 않게 본문 크기로 */}
+                  <span
+                    className={`font-bold leading-tight ${day.tone} ${
+                      /^D[+-]\d+$/.test(day.label) ? "font-mono text-[17px]" : "text-[13px]"
+                    }`}
+                  >
+                    {day.label}
+                  </span>
+                  <span className="font-mono text-[12px] text-mute">
+                    {day.shownDate ? day.shownDate.slice(5) : "—"}
+                    {day.shownEstimate ? " 추정" : ""}
+                  </span>
+                </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-sm text-ink">{ticker}</span>
+                    <span className="font-mono text-[15px] font-bold text-ink">{ticker}</span>
                     {/* 콜 축에서는 '무슨 판단이 걸린 종목인지'가 실적 점검의 맥락이다. */}
                     {cl && (
                       <span
@@ -240,43 +267,15 @@ export function EarningsCalendar({
                         점검 완료
                       </span>
                     )}
-                    <span className="text-xs text-mute truncate">{sub}</span>
                   </div>
-                  <div className="mt-0.5 flex items-center gap-2 text-[11px]">
-                    <span className="font-mono text-mute">{day.shownDate ?? "—"}</span>
-                    {day.shownEstimate && (
-                      <span className="rounded-full px-1.5 py-0.5 text-[11px] text-mute bg-canvas-soft">
-                        추정
-                      </span>
-                    )}
-                    {/* 지난 실적을 앞세운 행은 다음 예정일이 가려지므로 함께 보여준다. */}
-                    {day.nextDate && (
-                      <span className="text-mute/70">
-                        다음 <span className="font-mono">{day.nextDate}</span>
-                      </span>
-                    )}
-                    {/* 다가오는 실적을 앞세운 행은 직전 발표일이 가려지므로 함께 보여준다. */}
-                    {day.prevDate && (
-                      <span className="text-mute/70">
-                        직전 <span className="font-mono">{day.prevDate}</span>
-                        {day.prevSince != null && (
-                          <span className="font-mono"> (D+{day.prevSince})</span>
-                        )}
-                      </span>
-                    )}
-                    {call && (
-                      <span className="text-mute/70">
-                        콜 <span className="font-mono">{call.date}</span>
-                      </span>
-                    )}
-                  </div>
+                  <div className="mt-0.5 truncate text-[12.5px] text-mute">{sub}</div>
                 </div>
-                <span className={`shrink-0 font-mono text-xs ${day.tone}`}>{day.label}</span>
                 <button
                   onClick={() => onAnalyze(ticker)}
-                  className="shrink-0 rounded-full border border-hairline px-3 py-1 text-xs text-body hover:text-ink hover:bg-canvas-soft transition-colors active:scale-95"
+                  className="min-h-9 shrink-0 rounded-full bg-canvas-soft px-4 text-[13px] text-body transition-colors hover:bg-canvas-mid hover:text-ink active:scale-95"
+                  title={`/earnings-team ${ticker} 실행 준비`}
                 >
-                  분석
+                  실적 분석
                 </button>
               </div>
             );

@@ -95,13 +95,20 @@ export function BottleneckSignalsView({
             hint="생성된 보고서 수"
           />
         </div>
-        <p className="mt-4 pt-4 border-t border-hairline text-xs text-mute leading-relaxed">
-          이 스캔은 <span className="text-body">새로 발견한 것이 있을 때만 파일을 만든다</span> — 목록이
-          비어 있으면 그날 공급망에 새 움직임이 없었다는 뜻이다. 파일명에 티커가 박힌 것(
-          <span className="text-success">후보 발견</span>)만 밸류에이션 확인까지 통과한 심층연구
-          대상이고, <span className="text-body">신호만</span>은 병목 움직임은 있으나 살 만한 상장사가
-          없었던 경우다.
-        </p>
+        {/* 읽는 법은 처음 한 번만 필요한 설명이라 접어 둔다(2026-12-02 UX 정리) — 매번 문단을 지나야 목록이 나왔다. */}
+        <details className="group mt-4 border-t border-canvas-soft pt-3">
+          <summary className="min-h-8 cursor-pointer list-none text-[12.5px] text-mute transition-colors hover:text-ink">
+            <span className="mr-1 inline-block text-[10px] transition-transform group-open:rotate-90">▶</span>
+            읽는 법 — <span className="text-success">후보 발견</span>과 신호만의 차이
+          </summary>
+          <p className="mt-2 text-[13px] leading-relaxed text-mute">
+            이 스캔은 <span className="text-body">새로 발견한 것이 있을 때만 파일을 만든다</span> — 목록이
+            비어 있으면 그날 공급망에 새 움직임이 없었다는 뜻이다. 파일명에 티커가 박힌 것(
+            <span className="text-success">후보 발견</span>)만 밸류에이션 확인까지 통과한 심층연구
+            대상이고, <span className="text-body">신호만</span>은 병목 움직임은 있으나 살 만한 상장사가
+            없었던 경우다.
+          </p>
+        </details>
       </div>
 
       {/* ── 지속 문서(병목 맵 · 관찰 목록) ── */}

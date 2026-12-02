@@ -28,7 +28,7 @@ import { isBottleneckCompany } from "@/lib/bottleneck";
 
 import {
   ROOT_NON_SECTOR, DOMAIN_TAB_PREFIX, DOMAIN_TABS, INSPECT_FLOW_IDS, INSPECT_EXTRA_IDS,
-  TAB_HEADERS, navViewOfTab, ResearchLaunchButton, RefreshButton, HoldingsReviewButton,
+  TAB_HEADERS, TAB_SUBTITLES, navViewOfTab, ResearchLaunchButton, RefreshButton, HoldingsReviewButton,
   type DomainPick, type NavView, type NavItem, type NavEntry,
 } from "./home/nav-config";
 
@@ -73,6 +73,8 @@ export function HomeView({
   // 사이드바가 지금 그리는 화면(TASK-96). 열려 있는 탭(flowTab)과 별개의 UI 상태다 —
   // 서브메뉴 안에서 '뒤로'를 눌러도 보고 있던 탭은 그대로 남아야 하기 때문이다.
   const [navView, setNavView] = useState<NavView>("root");
+  // 데스크톱 사이드바 '보고서' 묶음의 펼침(2026-12-02 — 데스크톱은 드릴다운 대신 그룹 목록).
+  const [reportsOpen, setReportsOpen] = useState(false);
   // 전환 방향(들어감 = 오른쪽에서, 뒤로 = 왼쪽에서). 방향이 위계를 말해준다.
   const [navBack, setNavBack] = useState(false);
   const openDrill = useCallback((v: Exclude<NavView, "root">) => {
@@ -490,6 +492,8 @@ export function HomeView({
   // 최상위에 실제로 보이는 칸들(모바일 탭 로우가 쓴다). 드릴다운 안쪽 항목은 여기 없다 —
   // 평탄화하면 접어둔 것이 그대로 다시 나와 드릴다운이 무의미해진다.
   const rootEntries = navGroups.flatMap((g) => g.entries);
+  // 데스크톱 사이드바의 '보고서' 묶음 — 보고서 탭을 보고 있으면 항상 펼친다(지금 위치가 숨지 않게).
+  const reportsNavOpen = reportsOpen || navViewOfTab(flowTab) === "reports";
   const activeFlow = flows.find((f) => f.id === flowTab);
   const headerTitle = activeDomain ?? TAB_HEADERS[flowTab]?.title ?? activeFlow?.title ?? "";
   // 상단바 도구 아이콘이 열 실행 대상. 분야 탭이면 종목 발굴 플로우의 **섹터 단계(1·2)만** —
@@ -545,17 +549,15 @@ export function HomeView({
         </div>
         {/* 드릴다운 네비(TASK-96) — 최상위 목록과 서브메뉴가 같은 자리를 번갈아 쓴다.
             key 를 navView 로 두면 전환 때 리마운트돼 방향 애니메이션이 매번 재생된다. */}
-        <nav className="flex-1 p-3 overflow-y-auto">
-          {navView === "root" ? (
-            <div
-              key="root"
-              className={`flex flex-col gap-4 ${navBack ? "nav-view-back" : "nav-view-forward"}`}
-            >
-              {navGroups.map((group, gi) => (
+        {/* 🔴 데스크톱은 드릴다운을 쓰지 않는다(2026-12-02 UX 정리). 하위 메뉴로 들어가면 사이드바가
+            통째로 바뀌어 포트폴리오·트랙레코드가 사라지고 '← 뒤로'를 눌러야 돌아왔다 — 지금 어디 있는지를
+            잃는다. 모든 메뉴를 항상 보이게 두고, 항목이 많은 '보고서'(분야 8개)만 접는다. */}
+        <nav className="flex-1 overflow-y-auto p-3">
+          <div className="flex flex-col gap-5">
+            {navGroups.map((group, gi) =>
+              group.entries.every((e) => e.kind === "item") ? (
                 <div key={group.label ?? `g${gi}`} className="flex flex-col gap-0.5">
-                  {group.label && (
-                    <div className="eyebrow text-[11px] px-3 pb-1 text-mute">{group.label}</div>
-                  )}
+                  {group.label && <div className="eyebrow px-3 pb-1 text-[12px] text-mute">{group.label}</div>}
                   {group.entries.map((e) =>
                     e.kind === "item" ? (
                       <NavButton
@@ -566,43 +568,43 @@ export function HomeView({
                         icon={e.item.icon ? <NavIcon name={e.item.icon} /> : undefined}
                         count={e.item.count}
                       />
-                    ) : (
-                      <NavButton
-                        key={e.view}
-                        label={DRILLS[e.view].label}
-                        // 접힌 상태에서도 지금 보고 있는 탭이 어느 묶음 안인지 보이게 한다.
-                        active={navViewOfTab(flowTab) === e.view}
-                        chevron
-                        onClick={() => openDrill(e.view)}
-                        icon={<NavIcon name={e.view === "inspect" ? "inspect" : "reports"} />}
-                      />
-                    )
+                    ) : null
                   )}
                 </div>
-              ))}
-            </div>
-          ) : (
-            <div key={navView} className="flex flex-col gap-0.5 nav-view-forward">
-              <button
-                onClick={closeDrill}
-                className="w-full flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm text-mute hover:text-ink hover:bg-canvas-soft transition-colors"
-              >
-                <span aria-hidden="true">&larr;</span>
-                뒤로
-              </button>
-              <div className="eyebrow text-[11px] px-3 pt-1 pb-1 text-mute">
-                {DRILLS[navView].label}
-              </div>
-              {DRILLS[navView].items.map((t) => (
-                <NavButton
-                  key={t.id}
-                  label={t.label}
-                  active={flowTab === t.id}
-                  onClick={() => goToTab(t.id)}
-                />
-              ))}
-            </div>
-          )}
+              ) : (
+                group.entries.map((e) =>
+                  e.kind === "drill" ? (
+                    <div key={e.view} className="flex flex-col gap-0.5">
+                      {e.view === "reports" ? (
+                        <button
+                          type="button"
+                          onClick={() => setReportsOpen((v) => !v)}
+                          aria-expanded={reportsNavOpen}
+                          className="flex items-center justify-between rounded-lg px-3 pb-1 text-left text-[12px] font-bold text-mute transition-colors hover:text-ink"
+                        >
+                          {DRILLS[e.view].label}
+                          <span className={`text-[10px] transition-transform ${reportsNavOpen ? "rotate-90" : ""}`} aria-hidden>
+                            ▶
+                          </span>
+                        </button>
+                      ) : (
+                        <div className="eyebrow px-3 pb-1 text-[12px] text-mute">{DRILLS[e.view].label}</div>
+                      )}
+                      {(e.view !== "reports" || reportsNavOpen) &&
+                        DRILLS[e.view].items.map((t) => (
+                          <NavButton
+                            key={t.id}
+                            label={t.label}
+                            active={flowTab === t.id}
+                            onClick={() => goToTab(t.id)}
+                          />
+                        ))}
+                    </div>
+                  ) : null
+                )
+              )
+            )}
+          </div>
         </nav>
         <div className="p-3 border-t border-hairline">
           <button
@@ -672,6 +674,9 @@ export function HomeView({
         <header className="hidden md:flex sticky top-0 z-30 bg-canvas/90 backdrop-blur border-b border-hairline px-8 h-16 items-center justify-between">
           <div>
             <div className="text-xl font-bold tracking-[-0.02em] text-ink leading-tight">{headerTitle}</div>
+            {!activeDomain && TAB_SUBTITLES[flowTab] && (
+              <div className="mt-0.5 text-[12.5px] text-mute">{TAB_SUBTITLES[flowTab]}</div>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <HoldingsReviewButton onClick={() => setReviewOpen(true)} />
