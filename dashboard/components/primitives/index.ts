@@ -15,3 +15,4 @@ export { TierBadge, TIER_META, type Tier } from "./TierBadge";
 export { Card, CardHeader } from "./Card";
 export { NavItem, NavChip } from "./NavItem";
 export { Button, IconButton } from "./Button";
+export { CopyCommand } from "./CopyCommand";

@@ -192,7 +192,7 @@ export function HoldingsReviewModal({ files, onClose }: { files: ReportFile[] | 
           {!reviews && !error && <p className="text-sm text-mute">불러오는 중…</p>}
           {data?.warning && <p className="text-xs text-warn">{data.warning}</p>}
 
-          {reviews && <h4 className="eyebrow text-[10px] text-mute">보유 종목</h4>}
+          {reviews && <h4 className="eyebrow text-[11px] text-mute">보유 종목</h4>}
           {reviews && flagged.length === 0 && (
             <p className="rounded-xl bg-canvas-soft p-4 text-sm text-body">추가로 돌릴 스킬이 없다 — 모든 보유 종목의 판단이 최신이다.</p>
           )}
@@ -206,7 +206,7 @@ export function HoldingsReviewModal({ files, onClose }: { files: ReportFile[] | 
           )}
 
           {reviews && (
-            <h4 className="eyebrow text-[10px] text-mute mt-3">
+            <h4 className="eyebrow text-[11px] text-mute mt-3">
               관찰 논제 {watchFlagged.length > 0 ? `· 이상 ${watchFlagged.length}/${watchReviews.length}` : ""}
             </h4>
           )}

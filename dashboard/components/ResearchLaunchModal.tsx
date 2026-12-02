@@ -53,7 +53,7 @@ export function ResearchLaunchModal({
       >
         <div className="flex items-start justify-between gap-3 mb-5">
           <div>
-            <div className="eyebrow text-[10px]">{context}</div>
+            <div className="eyebrow text-[11px]">{context}</div>
             <h3 className="mt-1 text-lg text-ink tracking-[-0.02em] leading-tight">{flow.title} 실행</h3>
           </div>
           <button
@@ -75,7 +75,7 @@ export function ResearchLaunchModal({
                 {/* 시작점 구분(discovery 의 startPoints 와 같은 경계): 1~2는 섹터에서,
                     3부터는 이미 볼 종목이 정해졌을 때 들어온다. 두 묶음이 함께 보일 때만 긋는다. */}
                 {flow.id === "discovery" && si === 2 && (!steps || steps.some((s) => s < 2)) && (
-                  <div className="eyebrow text-[10px] text-mute mt-2">볼 종목이 정해졌다면</div>
+                  <div className="eyebrow text-[11px] text-mute mt-2">볼 종목이 정해졌다면</div>
                 )}
               <button
                 onClick={() => onLaunch(si)}

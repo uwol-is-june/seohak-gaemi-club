@@ -87,7 +87,7 @@ export function PriceHistoryChart({
   }
   if (state === "empty" || !hist) {
     return (
-      <p className="mt-2 text-[10px] text-mute">
+      <p className="mt-2 text-[11px] text-mute">
         주가 이력을 불러오지 못했습니다 — 밴드가 닿을 만한 가격인지는 논제 파일의 체결확률로 판단하세요.
       </p>
     );
@@ -228,7 +228,7 @@ export function PriceHistoryChart({
         )}
       </svg>
 
-      <p className="mt-1 text-[10px] leading-snug text-mute">
+      <p className="mt-1 text-[11px] leading-snug text-mute">
         {hist.range} 최저 <span className="font-mono text-body">{hist.minClose != null ? fmt(hist.minClose) : "—"}</span>
         {topTranche != null && (
           <>

@@ -56,19 +56,19 @@ export function CollapsibleReportCard({
             <path d="m9 6 6 6-6 6" />
           </svg>
           {badge && (
-            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${badge.color}`}>
+            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${badge.color}`}>
               {badge.label}
             </span>
           )}
           {resultPill && (
-            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${resultPill.color}`}>
+            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${resultPill.color}`}>
               {resultPill.label}
             </span>
           )}
           {confPill && (
             <span
               title="데이터 신뢰도 (투자 매력도 아님)"
-              className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${confPill.color}`}
+              className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${confPill.color}`}
             >
               {confPill.label}
             </span>

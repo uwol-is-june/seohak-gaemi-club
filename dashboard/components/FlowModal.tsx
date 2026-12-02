@@ -42,7 +42,7 @@ export function FlowModal({ flow, onClose }: { flow: Flow; onClose: () => void }
           onClick={(e) => e.stopPropagation()}
         >
           <div className="flex items-center justify-between px-6 py-4 border-b border-hairline">
-            <div className="eyebrow text-[10px]">{flow.title}</div>
+            <div className="eyebrow text-[11px]">{flow.title}</div>
             <button
               type="button"
               aria-label="닫기"

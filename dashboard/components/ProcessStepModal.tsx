@@ -44,7 +44,7 @@ export function ProcessStepModal({
           onClick={(e) => e.stopPropagation()}
         >
           <div className="flex items-center justify-between px-6 py-4 border-b border-hairline">
-            <div className="eyebrow text-[10px]">STEP {stepIndex + 1} / {flow.steps.length}</div>
+            <div className="eyebrow text-[11px]">STEP {stepIndex + 1} / {flow.steps.length}</div>
             <button
               type="button"
               aria-label="닫기"

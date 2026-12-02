@@ -23,7 +23,7 @@ const TONE: Record<ChipTone, { text: string; bg: string; dot: string }> = {
 };
 
 const SIZE = {
-  sm: "text-[10px] px-1.5 py-0.5 gap-1",
+  sm: "text-[11px] px-1.5 py-0.5 gap-1",
   md: "text-[11px] px-2 py-0.5 gap-1.5",
   lg: "text-xs px-2.5 py-1 gap-1.5",
 } as const;

@@ -105,7 +105,7 @@ export function SectorGroupEditor({
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-hairline">
           <div>
-            <div className="eyebrow text-[10px]">{eyebrow}</div>
+            <div className="eyebrow text-[11px]">{eyebrow}</div>
             <div className="text-lg tracking-[-0.02em] text-ink leading-tight">{title}</div>
           </div>
           <button
@@ -175,7 +175,7 @@ export function SectorGroupEditor({
               위 그룹에 직접 넣으면 수동 배정이 자동을 덮는다. */}
           {autoAssigned.length > 0 && (
             <div>
-              <div className="eyebrow text-[10px] mb-1.5 text-mute">
+              <div className="eyebrow text-[11px] mb-1.5 text-mute">
                 보고서에서 자동 배정 {autoAssigned.length}
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -198,7 +198,7 @@ export function SectorGroupEditor({
 
           {/* 미분류 미리보기 (읽기 전용) */}
           <div>
-            <div className="eyebrow text-[10px] mb-1.5 text-mute">미분류 {trulyUnassigned.length}</div>
+            <div className="eyebrow text-[11px] mb-1.5 text-mute">미분류 {trulyUnassigned.length}</div>
             {trulyUnassigned.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
                 {trulyUnassigned.map((c) => (

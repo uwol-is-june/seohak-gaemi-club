@@ -53,7 +53,7 @@ export function LadderChart({
 
   const nowDivider = priceNow != null && (
     <div className="flex items-center gap-2 py-1" aria-label={`현재가 ${fmt(priceNow)}`}>
-      <span className="eyebrow text-[9px] text-ink">현재가</span>
+      <span className="eyebrow text-[11px] text-ink">현재가</span>
       <span className="font-mono text-[11px] text-ink">{fmt(priceNow)}</span>
       <span className="flex-1 border-t border-ink/40" />
     </div>
@@ -63,7 +63,7 @@ export function LadderChart({
     <div className="mt-3 mb-3">
       {/* 기준 가격 — 매수가·추격금지선. 현재가는 목록 안 제자리에 끼워 넣는다. */}
       {(avgPrice != null || noChaseAbove != null) && (
-        <div className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px]">
+        <div className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
           {avgPrice != null && (
             <span className="text-mute">
               매수가 <span className="font-mono text-breeze">{fmt(avgPrice)}</span>
@@ -81,7 +81,7 @@ export function LadderChart({
       )}
 
       {chaseBreached && (
-        <p className="mb-1.5 rounded-md bg-warn/10 px-2 py-1 text-[10px] leading-snug text-warn">
+        <p className="mb-1.5 rounded-md bg-warn/10 px-2 py-1 text-[11px] leading-snug text-warn">
           추격금지선 {fmt(noChaseAbove as number)} 초과 — 전 차수 미활성. 가격이 닿아도 집행하지 않는다.
         </p>
       )}
@@ -99,10 +99,10 @@ export function LadderChart({
               >
                 {/* 1줄: 차수 · 가격 · 거리 ··· 비중 */}
                 <div className="flex items-center gap-2 whitespace-nowrap">
-                  <span className="eyebrow w-7 text-[10px] text-mute">{t.label}</span>
+                  <span className="eyebrow w-7 text-[11px] text-mute">{t.label}</span>
                   <span className="font-mono text-[13px] text-ink">≤{fmt(price)}</span>
                   {dist != null && (
-                    <span className={`text-[10px] ${reached ? "font-bold text-success" : "font-mono text-down"}`}>
+                    <span className={`text-[11px] ${reached ? "font-bold text-success" : "font-mono text-down"}`}>
                       {reached ? "도달" : pct(dist)}
                     </span>
                   )}
@@ -115,18 +115,18 @@ export function LadderChart({
                             style={{ width: `${Math.min(100, t.weightPct)}%` }}
                           />
                         </span>
-                        <span className="font-mono w-8 text-right text-[10px] text-body">
+                        <span className="font-mono w-8 text-right text-[11px] text-body">
                           {Math.round(t.weightPct)}%
                         </span>
                       </>
                     ) : t.weightNote ? (
-                      <span className="font-mono text-[10px] text-mute">{t.weightNote}</span>
+                      <span className="font-mono text-[11px] text-mute">{t.weightNote}</span>
                     ) : null}
                   </span>
                 </div>
                 {/* 2줄: 그 차수의 집행 조건 — 차수와 붙어 있어야 짝짓기 실수가 없다 */}
                 {(t.condition || t.caveat) && (
-                  <p className="mt-1 pl-9 text-[10px] leading-snug">
+                  <p className="mt-1 pl-9 text-[11px] leading-snug">
                     {t.condition && (
                       <>
                         <span className="font-medium text-warn">AND</span>{" "}
@@ -146,10 +146,10 @@ export function LadderChart({
       {/* 래더 아래 — 공통 조건과 채점 밴드 */}
       <div className="mt-1 flex flex-col gap-1">
         {notes.map((t, i) => (
-          <p key={`n${i}`} className="text-[10px] text-mute leading-snug">
+          <p key={`n${i}`} className="text-[11px] text-mute leading-snug">
             {t.condition ? (
               <>
-                <span className="eyebrow text-[9px] text-warn">공통</span>{" "}
+                <span className="eyebrow text-[11px] text-warn">공통</span>{" "}
                 <span className="text-body">{t.condition}</span>
               </>
             ) : (
@@ -158,7 +158,7 @@ export function LadderChart({
           </p>
         ))}
         {bandLow != null && bandHigh != null && (
-          <p className="text-[10px] text-mute leading-snug">
+          <p className="text-[11px] text-mute leading-snug">
             {bandLabel}{" "}
             <span className="font-mono text-body">
               {fmt(bandLow)}~{fmt(bandHigh)}
@@ -192,7 +192,7 @@ function LadderFallback({
     <div className="flex flex-col gap-1 py-1 mb-2">
       {hasBand && (
         <p className="text-[11px]">
-          <span className="text-[10px] text-mute">{bandLabel}</span>{" "}
+          <span className="text-[11px] text-mute">{bandLabel}</span>{" "}
           <span className="font-mono text-body">
             {typeof band?.low === "number" ? fmt(band.low) : "?"}~
             {typeof band?.high === "number" ? fmt(band.high) : "?"}
@@ -200,7 +200,7 @@ function LadderFallback({
         </p>
       )}
       {tranches.map((t, i) => (
-        <p key={i} className="font-mono text-[10px] text-body leading-snug">
+        <p key={i} className="font-mono text-[11px] text-body leading-snug">
           {t.raw}
         </p>
       ))}

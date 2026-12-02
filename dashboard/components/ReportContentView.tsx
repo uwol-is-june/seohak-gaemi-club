@@ -62,7 +62,7 @@ export function ReportContentView({
               : "border-hairline bg-canvas-soft text-mute"
           }`}
         >
-          <span className="eyebrow text-[10px]">기준 시각</span>
+          <span className="eyebrow text-[11px]">기준 시각</span>
           <span className="font-mono">{asOf.text}</span>
           <span>· 작성 시점의 스냅샷입니다. 실시간 가격·최신 실적과 다를 수 있습니다.</span>
           {asOf.stale && <span className="font-medium">— 오래된 분석(재검토 권장)</span>}

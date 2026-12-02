@@ -128,7 +128,7 @@ export function HoldingsBanner({
             <span className="font-mono text-[11px] text-mute">{list.length}종목</span>
           )}
           {isMock && (
-            <span className="rounded-full px-1.5 py-0.5 text-[10px] font-medium text-sunset-soft bg-sunset/10">
+            <span className="rounded-full px-1.5 py-0.5 text-[11px] font-medium text-sunset-soft bg-sunset/10">
               목업
             </span>
           )}
@@ -205,11 +205,11 @@ export function HoldingsBanner({
           {/* KPI 메트릭 타일 — 총 평가금액 + 총 손익 (POSITIONS 타일 제거) */}
           <div className="grid grid-cols-2 gap-2 mb-4">
             <div className="rounded-2xl bg-canvas-soft p-4">
-              <div className="eyebrow text-[10px] mb-1">총 평가금액</div>
+              <div className="eyebrow text-[11px] mb-1">총 평가금액</div>
               <div className="text-2xl tracking-[-0.02em] text-ink">{money(total)}</div>
             </div>
             <div className="rounded-2xl bg-canvas-soft p-4">
-              <div className="eyebrow text-[10px] mb-1">총 손익</div>
+              <div className="eyebrow text-[11px] mb-1">총 손익</div>
               <div className="flex items-baseline gap-2">
                 {/* 정확히 0인 손익은 중립(색·부호 없음) — TASK-69 */}
                 <div className={`text-2xl tracking-[-0.02em] ${totalPL > 0 ? "text-up" : totalPL < 0 ? "text-down" : "text-mute"}`}>
@@ -266,7 +266,7 @@ export function HoldingsBanner({
                       <div className="flex items-center gap-1.5">
                         <span className="font-mono text-sm text-ink">{h.ticker}</span>
                         {canDrill && (
-                          <span className="text-[10px] text-mute opacity-0 group-hover:opacity-100 transition-opacity">
+                          <span className="text-[11px] text-mute opacity-0 group-hover:opacity-100 transition-opacity">
                             보고서 →
                           </span>
                         )}
@@ -290,13 +290,13 @@ export function HoldingsBanner({
                   <div>
                     <div className="flex items-end justify-between gap-2 mb-1.5">
                       <div>
-                        <div className="text-[10px] text-mute mb-0.5">현재가</div>
+                        <div className="text-[11px] text-mute mb-0.5">현재가</div>
                         <div className="font-mono text-base leading-none text-ink">
                           {money(h.currentPrice)}
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="text-[10px] text-mute mb-0.5">평단가</div>
+                        <div className="text-[11px] text-mute mb-0.5">평단가</div>
                         <div className="font-mono text-sm leading-none text-body">
                           {money(h.avgPrice)}
                         </div>
@@ -315,7 +315,7 @@ export function HoldingsBanner({
                   {/* 푸터: 평가금액 + 수량·비중 */}
                   <div className="flex items-end justify-between gap-2 border-t border-hairline pt-2">
                     <div>
-                      <div className="text-[10px] text-mute mb-0.5">평가금액</div>
+                      <div className="text-[11px] text-mute mb-0.5">평가금액</div>
                       <div className="text-sm text-ink">{money(h.marketValue)}</div>
                     </div>
                     <div className="text-right font-mono text-[11px] text-mute">

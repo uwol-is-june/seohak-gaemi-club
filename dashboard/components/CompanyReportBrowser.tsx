@@ -71,7 +71,7 @@ export function CompanyReportBrowser({
             </span>
           )}
         </div>
-        <span className="eyebrow text-[10px] text-mute shrink-0">이 종목의 보고서</span>
+        <span className="eyebrow text-[11px] text-mute shrink-0">이 종목의 보고서</span>
       </div>
 
       {/* 1차: 보고서 유형 — 오른쪽 끝에 이 종목의 리서치 단계(버핏 6-게이트·심층 분석·논제 수립) 실행 */}

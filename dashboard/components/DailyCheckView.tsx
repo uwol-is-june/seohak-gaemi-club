@@ -3,6 +3,7 @@ import { readJsonSafe } from "@/lib/fetch-json";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Holding } from "@/lib/toss";
 import { fmtUsd } from "@/lib/report-helpers";
+import { CopyCommand } from "./primitives";
 import { type Quote, MAX_AUTO_RELOADS, retryDelayMs, holdingsErrorText, holdingsCache, quotesCache, hydratePortfolioCache, commitHoldings, commitQuotes, fetchHoldingsShared } from "@/lib/portfolio-cache";
 
 const PULSE_PERIOD = "7일";
@@ -22,7 +23,8 @@ export function DailyCheckView() {
   const [checkError, setCheckError] = useState<string | null>(null);
   const [quoteAutoTries, setQuoteAutoTries] = useState(0);
   const [threshold, setThreshold] = useState(5);
-  const [copied, setCopied] = useState<string | null>(null);
+  // 전체 종목 표는 접어 둔다 — 위 보유 카드와 같은 종목·현재가를 한 번 더 나열했다(2026-12-02 UX 정리).
+  const [showAll, setShowAll] = useState(false);
   // 캐시된 시세가 있어도 마운트당 한 번은 백그라운드로 갱신하기 위한 플래그.
   const bgRefreshed = useRef(false);
 
@@ -113,17 +115,10 @@ export function DailyCheckView() {
     setCheckError(null);
   }, []);
 
-  const copyCmd = async (ticker: string, changePct: number | null) => {
+  const pulseCmd = (ticker: string, changePct: number | null) => {
     const move =
       changePct != null ? `당일 ${changePct >= 0 ? "+" : ""}${changePct.toFixed(1)}%` : "";
-    const cmd = `/news-pulse ${ticker} ${move} 탐색기간 ${PULSE_PERIOD}`.replace(/\s+/g, " ").trim();
-    try {
-      await navigator.clipboard.writeText(cmd);
-      setCopied(ticker);
-      setTimeout(() => setCopied((c) => (c === ticker ? null : c)), 2000);
-    } catch {
-      // 클립보드 API 미지원/거부 시 무시(성공 표시 안 함).
-    }
+    return `/news-pulse ${ticker} ${move} 탐색기간 ${PULSE_PERIOD}`.replace(/\s+/g, " ").trim();
   };
 
   // 체크 후에는 당일 등락 절대값 큰 순으로 정렬(데이터 없는 항목은 뒤로).
@@ -135,82 +130,40 @@ export function DailyCheckView() {
       return bv - av;
     });
   }
-  const flaggedCount = quotes
-    ? rows.filter((r) => r.q?.changePct != null && Math.abs(r.q.changePct as number) >= threshold)
-        .length
-    : 0;
+  const flagged = rows.filter((r) => r.q?.changePct != null && Math.abs(r.q.changePct as number) >= threshold);
 
+  // 🔴 이 블록의 질문은 하나다 — "오늘 크게 움직여서 원인을 봐야 할 보유 종목이 있나?"(2026-12-02 UX 정리).
+  // 예전엔 보유 전 종목을 표로 다시 나열해 위 보유 카드와 같은 숫자가 두 번 나왔다.
+  // 이제 기준을 넘은 종목만 보이고(각자 /news-pulse 복사), 전체 표는 '전체 보기'로 접는다.
   return (
-    <div className="flex flex-col gap-6">
-      {/* 컨트롤: 기준 임계값 + 체크 버튼 */}
+    <section className="flex flex-col gap-3 rounded-2xl bg-canvas-card p-4">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2">
-          <span className="eyebrow text-[10px]">기준</span>
-          <div
-            role="group"
-            aria-label="급변동 기준"
-            className="flex rounded-full bg-canvas-soft p-0.5"
-          >
-            {CHECK_THRESHOLDS.map((t) => {
-              const active = threshold === t;
-              return (
-                <button
-                  key={t}
-                  onClick={() => setThreshold(t)}
-                  aria-pressed={active}
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors active:scale-95 ${
-                    active ? "bg-ink text-canvas" : "text-mute hover:text-ink"
-                  }`}
-                >
-                  ±{t}%
-                </button>
-              );
-            })}
-          </div>
+        <h3 className="text-[15px] font-bold text-ink">오늘 크게 움직인 종목</h3>
+        <div role="group" aria-label="급변동 기준" className="flex rounded-full bg-canvas-soft p-0.5">
+          {CHECK_THRESHOLDS.map((t) => {
+            const active = threshold === t;
+            return (
+              <button
+                key={t}
+                onClick={() => setThreshold(t)}
+                aria-pressed={active}
+                className={`min-h-8 rounded-full px-3 text-[12px] font-medium transition-colors active:scale-95 ${
+                  active ? "bg-ink text-canvas" : "text-mute hover:text-ink"
+                }`}
+              >
+                ±{t}%
+              </button>
+            );
+          })}
         </div>
-        {/* 설명 툴팁 — 기준 우측 ? 아이콘 (hover/focus 시 표시) */}
-        <span className="relative inline-flex group">
-          <button
-            type="button"
-            aria-label="당일 등락 체크 설명"
-            className="h-5 w-5 shrink-0 rounded-full border border-hairline flex items-center justify-center text-[11px] text-mute hover:text-ink hover:bg-canvas-soft transition-colors focus:outline-none focus:text-ink"
-          >
-            ?
-          </button>
-          <span
-            role="tooltip"
-            className="pointer-events-none absolute left-1/2 top-full z-50 mt-2 w-64 -translate-x-1/2 rounded-2xl bg-canvas-card px-3 py-2.5 text-xs leading-relaxed text-mute opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
-          >
-            보유 종목의 <span className="text-body">당일 등락</span>을 조회해 급변동 종목을 선별합니다.
-            기준을 넘는 종목은 <span className="font-mono text-body">/news-pulse</span> 명령을 복사해
-            Claude Code에서 직접 실행하세요 (대시보드는 스킬을 대신 실행하지 않습니다).
-          </span>
-        </span>
-        {quotes && (
-          <span className="text-xs text-mute">
-            기준(±{threshold}%) 초과 <span className="text-body">{flaggedCount}종목</span>
-          </span>
-        )}
-        {/* 다시 체크 — 상단 포트폴리오 카드와 동일한 우측 새로고침 아이콘 */}
         <button
           onClick={refreshCheck}
           disabled={checking || !holdings || holdings.length === 0}
-          aria-label="다시 체크"
-          title="다시 체크"
-          className="ml-auto text-mute hover:text-ink transition-colors active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+          aria-label="당일 등락 다시 조회"
+          title="당일 등락 다시 조회"
+          className="ml-auto flex min-h-9 min-w-9 items-center justify-center rounded-full text-mute transition-colors hover:bg-canvas-soft hover:text-ink active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className={checking ? "animate-spin" : ""}
-          >
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={checking ? "animate-spin" : ""}>
             <path d="M21 12a9 9 0 1 1-2.64-6.36" />
             <path d="M21 3v6h-6" />
           </svg>
@@ -218,102 +171,88 @@ export function DailyCheckView() {
       </div>
 
       {/* 상태 메시지 (배너와 동일한 자동 재시도 흐름) */}
-      {holdingsLoading && (holdings?.length ?? 0) === 0 && (
-        <p className="text-xs text-mute">보유 정보를 불러오는 중...</p>
-      )}
+      {holdingsLoading && (holdings?.length ?? 0) === 0 && <p className="text-[13px] text-mute">보유 정보를 불러오는 중…</p>}
       {!holdingsLoading && holdingsError && (
-        <p className="text-xs text-mute">
-          {holdingsErrorText(rateLimited, autoTries < MAX_AUTO_RELOADS)}
-        </p>
+        <p className="text-[13px] text-mute">{holdingsErrorText(rateLimited, autoTries < MAX_AUTO_RELOADS)}</p>
       )}
       {!holdingsLoading && !holdingsError && holdings && holdings.length === 0 && (
-        <p className="text-xs text-mute">
-          {autoTries < MAX_AUTO_RELOADS
-            ? "보유 정보를 불러오는 중… 자동으로 다시 시도합니다."
-            : "보유한 해외주식이 없습니다."}
+        <p className="text-[13px] text-mute">
+          {autoTries < MAX_AUTO_RELOADS ? "보유 정보를 불러오는 중… 자동으로 다시 시도합니다." : "보유한 해외주식이 없습니다."}
         </p>
       )}
       {checkError && (
-        <p className="text-xs text-mute">
+        <p className="text-[13px] text-mute">
           {checkError}
           {quoteAutoTries < MAX_AUTO_RELOADS && " 자동으로 다시 시도 중…"}
         </p>
       )}
 
-      {/* 표 */}
-      {holdings && holdings.length > 0 && (
-        <div className="rounded-2xl bg-canvas-card overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-hairline">
-                  <th className="text-left px-4 py-2.5 eyebrow text-[10px]">종목</th>
-                  <th className="text-right px-4 py-2.5 eyebrow text-[10px]">현재가</th>
-                  <th className="text-right px-4 py-2.5 eyebrow text-[10px]">당일</th>
-                  <th className="text-right px-4 py-2.5 eyebrow text-[10px]">오늘의 시세</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(({ h, q }) => {
-                  const chg = q?.changePct ?? null;
-                  const flag = chg != null && Math.abs(chg) >= threshold;
-                  const up = chg != null && chg >= 0;
-                  return (
-                    <tr
-                      key={h.ticker}
-                      className={`border-b border-hairline last:border-0 ${flag ? "bg-ink/[0.03]" : ""}`}
-                    >
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-ink">{h.ticker}</span>
-                          {flag && (
-                            <span className="shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-medium text-sunset-soft bg-sunset/10">
-                              급변동
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-[11px] text-mute truncate max-w-[180px]">{h.name}</div>
-                      </td>
-                      {/* 현재가는 토스 보유 데이터(h.currentPrice) 기준 — 포트폴리오 배너와
-                          동일 소스로 통일해 상·하단 값이 어긋나지 않게 한다. 당일 등락(%)만
-                          토스가 안 주므로 아래 열에서 Yahoo(q.changePct)를 쓴다. */}
-                      <td className="px-4 py-3 text-right font-mono text-body">
-                        {fmtUsd(h.currentPrice)}
-                      </td>
-                      <td className="px-4 py-3 text-right font-mono">
-                        {chg != null ? (
-                          <span className={up ? "text-up" : "text-down"}>
-                            {up ? "+" : ""}
-                            {chg.toFixed(2)}%
-                          </span>
-                        ) : quotes ? (
-                          <span className="text-mute">N/A</span>
-                        ) : (
-                          <span className="text-mute">—</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          onClick={() => copyCmd(h.ticker, chg)}
-                          title="/news-pulse 명령 복사"
-                          className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors active:scale-95 ${
-                            flag
-                              ? "border-border-control text-ink hover:bg-ink hover:text-canvas"
-                              : "border-hairline text-mute hover:text-ink hover:bg-canvas-soft"
-                          }`}
-                        >
-                          {copied === h.ticker ? "복사됨" : "명령 복사"}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+      {holdings && holdings.length > 0 && quotes && (
+        flagged.length === 0 ? (
+          <p className="text-[13px] text-body">
+            오늘 ±{threshold}% 넘게 움직인 보유 종목이 없습니다.
+          </p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-canvas-soft">
+            {flagged.map(({ h, q }) => {
+              const chg = q?.changePct as number;
+              return (
+                <li key={h.ticker} className="flex flex-col gap-2 py-2.5 first:pt-0 last:pb-0 md:flex-row md:items-center md:gap-4">
+                  <div className="flex min-w-0 flex-1 items-baseline gap-2">
+                    <span className="font-mono text-[15px] font-bold text-ink">{h.ticker}</span>
+                    <span className="truncate text-[12px] text-mute">{h.name}</span>
+                    <span className={`ml-auto font-mono text-[15px] font-bold md:ml-2 ${chg >= 0 ? "text-up" : "text-down"}`}>
+                      {chg >= 0 ? "▲ +" : "▼ "}
+                      {chg.toFixed(2)}%
+                    </span>
+                  </div>
+                  <CopyCommand command={pulseCmd(h.ticker, chg)} size="sm" className="self-start md:self-center" />
+                </li>
+              );
+            })}
+          </ul>
+        )
       )}
-    </div>
+
+      {holdings && holdings.length > 0 && quotes && (
+        <button
+          type="button"
+          onClick={() => setShowAll((v) => !v)}
+          aria-expanded={showAll}
+          className="self-start min-h-8 rounded-lg px-2 text-[12px] text-mute transition-colors hover:bg-canvas-soft hover:text-ink"
+        >
+          {showAll ? "전체 접기" : `전체 ${holdings.length}종목 당일 등락 보기`}
+        </button>
+      )}
+
+      {showAll && holdings && (
+        <table className="w-full text-[13px]">
+          <tbody>
+            {rows.map(({ h, q }) => {
+              const chg = q?.changePct ?? null;
+              return (
+                <tr key={h.ticker} className="border-t border-canvas-soft">
+                  <td className="py-2 font-mono text-ink">{h.ticker}</td>
+                  <td className="py-2 text-mute">{h.name}</td>
+                  {/* 현재가는 토스 보유값 — 위 보유 카드와 같은 소스(값이 어긋나지 않게). 당일 %만 Yahoo. */}
+                  <td className="py-2 text-right font-mono text-body">{fmtUsd(h.currentPrice)}</td>
+                  <td className="py-2 text-right font-mono">
+                    {chg != null ? (
+                      <span className={chg >= 0 ? "text-up" : "text-down"}>
+                        {chg >= 0 ? "▲ +" : "▼ "}
+                        {chg.toFixed(2)}%
+                      </span>
+                    ) : (
+                      <span className="text-mute">—</span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+    </section>
   );
 }
 

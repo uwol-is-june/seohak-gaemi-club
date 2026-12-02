@@ -80,7 +80,7 @@ export function BottleneckSignalsView({
     <div className="flex flex-col gap-6">
       {/* ── 스캔 상태 + 이 탭의 읽는 법 ── */}
       <div className="rounded-2xl bg-canvas-card p-4 sm:p-5">
-        <div className="eyebrow text-[10px] text-ink mb-3">스캔 상태</div>
+        <div className="eyebrow text-[11px] text-ink mb-3">스캔 상태</div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <Stat label="스캔 시각" value={`매일 ${SCAN_TIME}`} hint="미국장 마감 후" />
           <Stat
@@ -107,7 +107,7 @@ export function BottleneckSignalsView({
       {/* ── 지속 문서(병목 맵 · 관찰 목록) ── */}
       {index.pinned.length > 0 && (
         <div>
-          <div className="eyebrow text-[10px] text-mute mb-2">지속 문서</div>
+          <div className="eyebrow text-[11px] text-mute mb-2">지속 문서</div>
           <div className="flex flex-wrap gap-1.5">
             {index.pinned.map((s) => (
               <button
@@ -180,7 +180,7 @@ export function BottleneckSignalsView({
 function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
     <div>
-      <div className="eyebrow text-[10px] text-mute">{label}</div>
+      <div className="eyebrow text-[11px] text-mute">{label}</div>
       <div className="mt-1 text-lg text-ink tracking-[-0.02em]">{value}</div>
       <div className="text-[11px] text-mute">{hint}</div>
     </div>
@@ -260,7 +260,7 @@ function DateGroup({
         className="group flex items-center gap-2 mb-2 text-left"
       >
         <Chevron open={open} />
-        <span className="eyebrow text-[10px] text-ink">{date}</span>
+        <span className="eyebrow text-[11px] text-ink">{date}</span>
         <span className="text-[11px] text-mute">{count}건</span>
       </button>
       {open && (
@@ -302,7 +302,7 @@ function SignalBodyCard({
       >
         <Chevron open={open} />
         {badge && (
-          <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${badge.color}`}>
+          <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${badge.color}`}>
             {badge.label}
           </span>
         )}

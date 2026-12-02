@@ -554,7 +554,7 @@ export function HomeView({
               {navGroups.map((group, gi) => (
                 <div key={group.label ?? `g${gi}`} className="flex flex-col gap-0.5">
                   {group.label && (
-                    <div className="eyebrow text-[10px] px-3 pb-1 text-mute">{group.label}</div>
+                    <div className="eyebrow text-[11px] px-3 pb-1 text-mute">{group.label}</div>
                   )}
                   {group.entries.map((e) =>
                     e.kind === "item" ? (
@@ -590,7 +590,7 @@ export function HomeView({
                 <span aria-hidden="true">&larr;</span>
                 뒤로
               </button>
-              <div className="eyebrow text-[10px] px-3 pt-1 pb-1 text-mute">
+              <div className="eyebrow text-[11px] px-3 pt-1 pb-1 text-mute">
                 {DRILLS[navView].label}
               </div>
               {DRILLS[navView].items.map((t) => (
@@ -759,7 +759,7 @@ export function HomeView({
                       섹터 → 분야 / 종목 → 섹터 분류는 두 편집 버튼으로 덮어쓴다(TASK-81/82). */}
                   <div className="mb-6 rounded-2xl bg-canvas-card p-4 sm:p-5">
                     <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className="eyebrow text-[10px] text-mute">섹터</span>
+                      <span className="eyebrow text-[11px] text-mute">섹터</span>
                       <div className="flex shrink-0 gap-1.5">
                         <button
                           onClick={() => setEditingDomains(true)}
@@ -870,7 +870,7 @@ export function HomeView({
                                     {c}
                                     {isFinal && (
                                       <span
-                                        className={`font-sans text-[10px] font-bold ${
+                                        className={`font-sans text-[11px] font-bold ${
                                           active ? "text-canvas/70" : "text-success"
                                         }`}
                                       >

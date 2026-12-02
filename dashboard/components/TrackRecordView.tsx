@@ -10,7 +10,7 @@ import {
 import { parseTranches, pricedTranches } from "@/lib/tranche";
 import type { Holding } from "@/lib/toss";
 import { holdingsCache, hydratePortfolioCache, commitHoldings, fetchHoldingsShared } from "@/lib/portfolio-cache";
-import { Delta, StatusChip } from "./primitives";
+import { CopyCommand, Delta, StatusChip } from "./primitives";
 import type { ActiveDeferral } from "@/lib/deferrals";
 import { fmtCap, liveMetrics, PE_ZONE_LABEL, type FundamentalsCache } from "@/lib/live-metrics";
 import { alertsByTicker, alertTitle, topSeverity, type AlertSnapshot, type MetricAlert } from "@/lib/alerts";
@@ -313,7 +313,7 @@ export function TrackRecordView({ refreshKey = 0 }: { refreshKey?: number } = {}
 
             <div className="flex items-center gap-2">
               {/* 정렬 — 이 화면의 목적("어느 종목이 집행에 가까운가")을 사용자가 바꿀 수 있게. */}
-              <label htmlFor="tr-sort" className="eyebrow text-[9px]">
+              <label htmlFor="tr-sort" className="eyebrow text-[11px]">
                 정렬
               </label>
               <select
@@ -365,12 +365,12 @@ export function TrackRecordView({ refreshKey = 0 }: { refreshKey?: number } = {}
                   카드의 p-4 와 같은 좌우 여백(px-4)을 줘야 컬럼이 행과 맞는다. */}
               <div className={`${ROW_GRID} hidden px-4 pb-1 md:grid`} aria-hidden="true">
                 <span />
-                <span className="eyebrow text-[10px]">종목</span>
-                <span className="eyebrow text-[10px]">매수가</span>
-                <span className="eyebrow text-right text-[10px]">현재가</span>
-                <span className="eyebrow text-right text-[10px]">매수까지</span>
-                <span className="eyebrow text-right text-[10px]">건강도</span>
-                <span className="eyebrow text-right text-[10px]">처방</span>
+                <span className="eyebrow text-[11.5px]">종목</span>
+                <span className="eyebrow text-[11.5px]">매수가</span>
+                <span className="eyebrow text-right text-[11.5px]">현재가</span>
+                <span className="eyebrow text-right text-[11.5px]">매수까지</span>
+                <span className="eyebrow text-right text-[11.5px]">건강도</span>
+                <span className="eyebrow text-right text-[11.5px]">처방</span>
               </div>
               {rows.map((g) => (
                 <TickerCard
@@ -508,7 +508,7 @@ function TickerCard({
             종목마다 같은 항목이 다른 x 위치에 놓였다 — 세로로 훑어 비교할 수가 없었다. */}
         <div className={ROW_GRID}>
           <span className="flex items-center gap-2">
-            <span className={`text-[9px] text-mute transition-transform ${open ? "rotate-90" : ""}`}>▶</span>
+            <span className={`text-[11px] text-mute transition-transform ${open ? "rotate-90" : ""}`}>▶</span>
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-canvas-soft text-[11px] font-bold text-body">
               {initials(group.ticker)}
             </span>
@@ -527,18 +527,21 @@ function TickerCard({
               )}
             </span>
             <span className="flex min-w-0 flex-nowrap items-center gap-1 overflow-hidden">
-              {/* 논제 건수는 **항상** 띄운다 — 1건일 때만 사라지면 카드마다 머리 줄이 달라진다. */}
-              <span
-                className={`shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[9px] font-medium ${
-                  conflict ? "bg-warn/15 text-warn" : "border border-hairline text-mute"
-                }`}
-                title={conflict ? conflict.reasons.join("\n") : undefined}
-              >
-                논제 {group.active.length}건{conflict ? " · 충돌" : ""}
-              </span>
+              {/* 논제 건수는 2건 이상이거나 충돌일 때만 — 거의 모든 카드에 '논제 1건'이 붙어
+                  정보 없이 칩 줄만 늘렸다(2026-12-02 UX 정리). 칩 줄은 '봐야 할 것'만 싣는다. */}
+              {(group.active.length > 1 || conflict) && (
+                <span
+                  className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                    conflict ? "bg-warn/15 text-warn" : "bg-canvas-soft text-mute"
+                  }`}
+                  title={conflict ? conflict.reasons.join("\n") : undefined}
+                >
+                  논제 {group.active.length}건{conflict ? " · 충돌" : ""}
+                </span>
+              )}
               {group.resolvedOnly && (
                 <span
-                  className="shrink-0 whitespace-nowrap rounded-full border border-hairline px-1.5 py-0.5 text-[9px] text-mute"
+                  className="shrink-0 whitespace-nowrap rounded-full bg-canvas-soft px-2 py-0.5 text-[11px] text-mute"
                   title="살아있는 논제가 없습니다 — 채점이 끝난 마지막 판단만 남겨둡니다."
                 >
                   종료
@@ -546,7 +549,7 @@ function TickerCard({
               )}
               {lowStreak && (
                 <span
-                  className="shrink-0 whitespace-nowrap rounded-full bg-danger/15 px-1.5 py-0.5 text-[9px] font-medium text-danger"
+                  className="shrink-0 whitespace-nowrap rounded-full bg-danger/15 px-2 py-0.5 text-[11px] font-medium text-danger"
                   title={lowStreakTitle}
                 >
                   {held ? "재평가 필요" : "제외 후보"}
@@ -558,7 +561,7 @@ function TickerCard({
                   size="sm"
                   dot
                   title={alertTitle(alerts)}
-                  className="whitespace-nowrap py-0.5 text-[9px]"
+                  className="whitespace-nowrap py-0.5 text-[11px]"
                 >
                   경보{alerts.length > 1 ? ` ${alerts.length}` : ""}
                 </StatusChip>
@@ -569,14 +572,14 @@ function TickerCard({
                   size="sm"
                   dot
                   title={deferralTitle(deferral)}
-                  className="whitespace-nowrap py-0.5 text-[9px]"
+                  className="whitespace-nowrap py-0.5 text-[11px]"
                 >
                   {deferral.due ? "실행 시점" : `보류 ~${(deferral.runAfter ?? "").slice(5)}`}
                 </StatusChip>
               )}
               {refresh.length > 0 && (
                 <span
-                  className="shrink-0 whitespace-nowrap rounded-full bg-twilight/20 px-1.5 py-0.5 text-[9px] font-medium text-twilight"
+                  className="shrink-0 whitespace-nowrap rounded-full bg-twilight/20 px-2 py-0.5 text-[11px] font-medium text-twilight"
                   title={refresh.map((f) => `${f.skill} — ${f.reasons.join(" · ")}`).join("\n")}
                 >
                   갱신 필요{refresh.length > 1 ? ` ${refresh.length}` : ""}
@@ -591,7 +594,7 @@ function TickerCard({
               <>
                 <span className="block font-mono text-[12.5px] text-body">{fmtPrice(avgPrice)}</span>
                 {plPct != null && (
-                  <span className={`block font-mono text-[10px] ${moveColor(plPct)}`}>
+                  <span className={`block font-mono text-[11.5px] ${moveColor(plPct)}`}>
                     {plPct >= 0 ? "+" : ""}
                     {plPct.toFixed(1)}%
                   </span>
@@ -634,7 +637,7 @@ function TickerCard({
 
           <span className="hidden min-w-0 text-right md:block">
             <span
-              className={`font-mono text-[12px] ${healthTone(health)}`}
+              className={`font-mono text-[13px] ${healthTone(health)}`}
               title={
                 healthNA
                   ? `해당 없음 — 최신 콜이 회피(avoid)라 건강도를 잴 논제가 없습니다.`
@@ -649,7 +652,7 @@ function TickerCard({
             </span>
             {/* 🔴 낡은 값은 날짜 없이 보여주면 안 된다 — 오늘 값으로 읽힌다. */}
             {healthAt?.stale && healthAt.date && (
-              <span className="block font-mono text-[9px] leading-tight text-mute">
+              <span className="block font-mono text-[10.5px] leading-tight text-mute">
                 {healthAt.date.slice(5)}
               </span>
             )}
@@ -664,13 +667,13 @@ function TickerCard({
         {/* 보조 줄 — **좁은 화면(md 미만)에서만**. 위 컬럼이 접히므로 매수가·매수까지를 여기서 진다.
             md 이상에서는 모든 값이 컬럼에 있어 이 줄을 없앤다(행 높이 축소 · TASK-162). */}
         <div className="mt-2.5 flex items-center gap-2.5 text-[11px] md:hidden">
-          <span className="shrink-0 font-mono text-[10px] text-mute">
+          <span className="shrink-0 font-mono text-[11.5px] text-mute">
             {avgPrice != null ? `매수 ${fmtPrice(avgPrice)}` : "미보유"}
           </span>
           {action && <ActionBadge action={action} />}
           <span className="flex-1" />
           <span className="flex items-center gap-2">
-            <span className="eyebrow shrink-0 text-[9px]">{goal?.kind === "add" ? "증액까지" : "매수까지"}</span>
+            <span className="eyebrow shrink-0 text-[11px]">{goal?.kind === "add" ? "증액까지" : "매수까지"}</span>
             {goal == null || gapPct == null ? (
               <span className="font-mono text-mute">—</span>
             ) : blocked ? (
@@ -691,47 +694,18 @@ function TickerCard({
               비운 채 세로 두 칸을 먹었다. 한쪽만 있으면 flex-1 이 폭을 전부 가져가므로
               단독일 때 모양은 예전과 같다. md 미만에서는 다시 세로로 접힌다. */}
           {/* 실행 보류 — 옛 사유보다 먼저 읽혀야 한다. 갱신 배너가 함께 떠도 "왜 아직 안 돌렸나"를 답한다. */}
-          {alerts.length > 0 && <AlertNote alerts={alerts} ticker={group.ticker} />}
+          {/* 🔴 펼친 카드의 순서 = 읽는 순서(2026-12-02 UX 정리):
+              ① 지금 할 일(경보·갱신·보류·충돌을 한 목록으로 — 각 항목에 복사 가능한 명령)
+              ② 핵심 숫자 3칸(나머지는 '더보기') ③ 논제·래더 ④ 주가 차트(접힘).
+              근거 산문·조건 목록은 보고서가 정본이다 — 화면은 판단에 필요한 것만 둔다. */}
+          <TodoPanel
+            ticker={group.ticker}
+            alerts={alerts}
+            refresh={refresh}
+            deferral={deferral}
+            conflict={conflict}
+          />
           <LiveValuation f={fundamentals} price={priceNow} fairValue={lead?.target?.fairValue ?? null} />
-          {deferral && <DeferralNote d={deferral} ticker={group.ticker} />}
-
-          {(conflict || refresh.length > 0) && (
-            <div className="flex flex-col gap-2 md:flex-row md:items-stretch">
-              {conflict && (
-                <div className="min-w-0 rounded-xl border border-warn/30 bg-warn/[0.07] px-3 py-2 md:flex-1">
-                  <div className="eyebrow text-[9px] text-warn mb-1">논제 충돌 {group.active.length}건</div>
-                  <ul className="flex flex-col gap-0.5">
-                    {conflict.reasons.map((r, i) => (
-                      <li key={i} className="text-[11px] text-body leading-snug">
-                        {r}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {refresh.length > 0 && (
-                <div className="min-w-0 rounded-xl border border-twilight/30 bg-twilight/[0.07] px-3 py-2 md:flex-1">
-                  <div className="eyebrow mb-1.5 text-[9px] text-twilight">
-                    다시 돌릴 스킬 {refresh.length}개
-                  </div>
-                  <ul className="flex flex-col gap-2">
-                    {refresh.map((f) => (
-                      <li key={f.skill} className="flex flex-col gap-0.5">
-                        {/* 그대로 복사해 붙이면 실행되는 한 줄 — 배너의 목적은 이 한 줄이다. */}
-                        <span className="font-mono text-[12px] leading-none text-ink">
-                          /{f.skill} {group.ticker}
-                        </span>
-                        <span className="text-[10px] leading-snug text-mute">
-                          {f.date} 판단 · {f.reasons.join(" · ")}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          )}
 
           {/* 논제 — 1건이면 카드 폭 전체, **2건 이상이면 2열로 나란히**(TASK-166).
               세로로만 쌓으면 같은 종목의 두 논제를 위아래로 스크롤하며 맞춰봐야 했다.
@@ -789,82 +763,160 @@ function AlertSummary({ snap }: { snap: AlertSnapshot | null }) {
   );
 }
 
-function AlertNote({ alerts, ticker }: { alerts: MetricAlert[]; ticker: string }) {
+// ── 지금 할 일 (2026-12-02 UX 정리) ───────────────────────────────────────
+// 경보·갱신 필요·실행 보류·논제 충돌이 각자 다른 모양의 배너로 흩어져 있었다. 사용자가 이 카드에서
+// 알고 싶은 건 "뭘 해야 하나" 하나다 — 한 목록으로 모으고, 항목마다 ①무슨 일 ②이유 한 줄 ③복사할 명령.
+type TodoItem = {
+  key: string;
+  tone: "danger" | "warn" | "info" | "neutral";
+  label: string;
+  title: string;
+  detail?: string;
+  command?: string;
+};
+
+function TodoPanel({
+  ticker,
+  alerts,
+  refresh,
+  deferral,
+  conflict,
+}: {
+  ticker: string;
+  alerts: MetricAlert[];
+  refresh: RefreshFlag[];
+  deferral: ActiveDeferral | null;
+  conflict: { reasons: string[] } | null;
+}) {
+  const items: TodoItem[] = [];
+  for (const a of alerts) {
+    items.push({
+      key: a.id,
+      tone: a.severity === "high" ? "danger" : "warn",
+      label: a.severity === "high" ? "긴급" : "주의",
+      title: a.title,
+      detail: `${a.detail} · ${a.since}부터`,
+      command: a.skill ? `${a.skill} ${ticker}` : undefined,
+    });
+  }
+  if (deferral) {
+    items.push({
+      key: "deferral",
+      tone: deferral.due ? "info" : "neutral",
+      label: deferral.due ? "실행 시점" : "보류 중",
+      title: deferral.due ? `${deferral.runAfter}부터 실행 가능` : `${deferral.runAfter}까지 보류`,
+      detail: [deferral.why, deferral.plan ? `그때: ${deferral.plan}` : ""].filter(Boolean).join(" · "),
+      command: deferral.skill ? `/${deferral.skill} ${ticker}` : undefined,
+    });
+  }
+  for (const f of refresh) {
+    items.push({
+      key: `refresh:${f.skill}`,
+      tone: "info",
+      label: "갱신",
+      title: `${f.skill} 다시 실행`,
+      detail: `${f.date} 판단 · ${f.reasons.join(" · ")}`,
+      command: `/${f.skill} ${ticker}`,
+    });
+  }
+  if (conflict) {
+    items.push({
+      key: "conflict",
+      tone: "warn",
+      label: "충돌",
+      title: "스킬끼리 판단이 갈림",
+      detail: conflict.reasons.join(" · "),
+    });
+  }
+  if (items.length === 0) return null;
   return (
-    <div className="mb-2 rounded-xl bg-canvas-soft px-3 py-2">
-      <div className="eyebrow mb-1 text-[9px] text-danger">지표 감시 경보</div>
-      <ul className="flex flex-col gap-1">
-        {alerts.map((a) => (
-          <li key={a.id} className="flex flex-wrap items-baseline gap-x-1.5 text-[11px] leading-snug">
-            <StatusChip tone={a.severity === "high" ? "danger" : "warn"} size="sm" className="text-[9px]">
-              {a.severity === "high" ? "긴급" : "주의"}
-            </StatusChip>
-            <span className="font-medium text-ink">{a.title}</span>
-            {a.skill && (
-              <span className="font-mono text-[12px] leading-none text-ink">
-                → {a.skill} {ticker}
-              </span>
-            )}
-            <span className="text-body">{a.detail}</span>
-            <span className="text-[10px] text-mute">{a.since}~</span>
+    <section className="mb-3 rounded-xl bg-canvas-soft p-3">
+      <h4 className="mb-2 text-[13px] font-bold text-ink">지금 할 일</h4>
+      <ul className="flex flex-col divide-y divide-canvas-mid">
+        {items.map((it) => (
+          <li key={it.key} className="flex flex-col gap-1.5 py-2.5 first:pt-0 last:pb-0 md:flex-row md:items-center md:gap-3">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <div className="flex items-center gap-2">
+                <StatusChip tone={it.tone} size="sm">
+                  {it.label}
+                </StatusChip>
+                <span className="min-w-0 text-[14px] font-bold text-ink">{it.title}</span>
+              </div>
+              {it.detail && <p className="text-[12.5px] leading-relaxed text-body">{it.detail}</p>}
+            </div>
+            {it.command && <CopyCommand command={it.command} size="sm" className="shrink-0 self-start md:self-center" />}
           </li>
         ))}
       </ul>
-    </div>
+    </section>
   );
 }
 
 // ── 실시간 밸류에이션 (TASK-199) ──────────────────────────────────────────
-// 분모(EPS·FCF·주식수)는 최근 분기 공시, 분자는 지금 주가. 기준 분기를 반드시 함께 적는다 —
-// 그래야 "실시간 PER"이 사실은 지난 분기 EPS 로 나눈 값이라는 게 보인다.
+// 분모(EPS·FCF·주식수)는 최근 분기 공시, 분자는 지금 주가. 판단에 쓰는 세 칸만 먼저 보이고
+// (PER·현재가/내재가치·FCF yield) 나머지는 '더보기'로 접는다 — 7칸을 한꺼번에 펼치면 어디를 봐야 할지 모른다.
 function LiveValuation({ f, price, fairValue }: { f: FundamentalsCache | null; price: number | null; fairValue: number | null }) {
+  const [more, setMore] = useState(false);
   const m = liveMetrics(f, price);
   if (!m) return null;
   const ivPct = price != null && fairValue != null && fairValue > 0 ? (price / fairValue) * 100 : null;
   const pct = (v: number | null, d = 1) => (v == null ? "—" : `${v.toFixed(d)}%`);
-  const cells: { label: string; value: string; note?: string; title?: string }[] = [
+  const peNote = m.epsInflated
+    ? "순이익>영업이익 · PER 과소"
+    : m.peHistoryShort
+      ? `이력 ${f?.peHistory?.years}년 · 비교 생략`
+      : m.peZone && f?.peHistory
+        ? `10년 ${f.peHistory.min}~${f.peHistory.median10}~${f.peHistory.p75}x · ${PE_ZONE_LABEL[m.peZone]}`
+        : undefined;
+  const head: { label: string; value: string; note?: string; title?: string }[] = [
     {
       label: "PER (TTM)",
       value: m.pe == null ? "—" : `${m.pe.toFixed(1)}x`,
-      note: m.epsInflated
-        ? "순이익>영업이익 · PER 과소"
-        : m.peHistoryShort
-          ? `이력 ${f?.peHistory?.years}년 · 비교 생략`
-          : m.peZone && f?.peHistory
-            ? `10년 ${f.peHistory.min}~${f.peHistory.median10}~${f.peHistory.p75}x · ${PE_ZONE_LABEL[m.peZone]}`
-            : undefined,
+      note: peNote,
       title: m.epsInflated
         ? "순이익이 영업이익보다 크다 — 지분 평가이익 등 영업 외 이익이 EPS 를 부풀려 PER 이 실제보다 낮아 보인다"
         : undefined,
     },
+    {
+      label: "현재가 / 내재가치",
+      value: pct(ivPct, 0),
+      note: ivPct == null ? undefined : ivPct <= 100 ? "내재가치 아래" : "내재가치 위",
+    },
     { label: "FCF yield", value: pct(m.fcfYieldPct) },
+  ];
+  const rest: { label: string; value: string }[] = [
     { label: "시가총액", value: fmtCap(m.marketCap) },
-    { label: "현재가/내재가치", value: pct(ivPct, 0) },
     { label: "분기 매출 YoY", value: m.revenueYoyPct == null ? "—" : `${m.revenueYoyPct >= 0 ? "+" : ""}${m.revenueYoyPct.toFixed(1)}%` },
     { label: "영업이익률 TTM", value: pct(m.opMarginTtmPct) },
     { label: "ROE", value: pct(m.roePct) },
   ];
+  const cell = (c: { label: string; value: string; note?: string; title?: string }) => (
+    <div key={c.label} className="min-w-0" title={c.title ?? c.note}>
+      <dt className="text-[11.5px] text-mute">{c.label}</dt>
+      <dd className="font-mono text-[16px] font-bold tracking-[-0.02em] text-ink">{c.value}</dd>
+      {/* 잘리면 경고의 핵심이 안 보인다(2026-12-02 GOOGL) — 줄바꿈을 허용한다 */}
+      {c.note && <dd className="break-keep text-[11px] leading-snug text-mute">{c.note}</dd>}
+    </div>
+  );
   return (
-    <div className="mb-2 rounded-xl bg-canvas-soft px-3 py-2">
-      <div className="mb-1.5 flex flex-wrap items-baseline gap-x-2">
-        <span className="eyebrow text-[9px]">실시간 밸류에이션</span>
-        <span className="text-[10px] text-mute">
-          분모 기준 {m.asOfEnd} {m.asOfForm ?? ""}
-          {m.asOfFiled ? ` (${m.asOfFiled} 제출)` : ""} · 주가는 현재가
-          {!m.priced && m.currency !== "USD" ? ` · 보고통화 ${m.currency}라 가격 비율 생략` : ""}
+    <section className="mb-3 rounded-xl bg-canvas-soft p-3">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2">
+        <h4 className="text-[13px] font-bold text-ink">지금 가격 기준</h4>
+        <span className="text-[11px] text-mute" title={`분모 = ${m.asOfForm ?? ""} ${m.asOfEnd}${m.asOfFiled ? ` (${m.asOfFiled} 제출)` : ""}`}>
+          실적 {m.asOfEnd} 기준
+          {!m.priced && m.currency !== "USD" ? ` · ${m.currency} 보고라 가격 비율 생략` : ""}
         </span>
       </div>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-4 md:grid-cols-7">
-        {cells.map((c) => (
-          <div key={c.label} className="min-w-0" title={c.title ?? c.note}>
-            <dt className="text-[10px] text-mute">{c.label}</dt>
-            <dd className="font-mono text-[12.5px] text-ink">{c.value}</dd>
-            {/* 잘리면 경고의 핵심이 안 보인다(2026-12-02 GOOGL) — 줄바꿈을 허용한다 */}
-            {c.note && <dd className="break-keep text-[9.5px] leading-tight text-mute">{c.note}</dd>}
-          </div>
-        ))}
-      </dl>
-    </div>
+      <dl className="grid grid-cols-3 gap-x-4 gap-y-2">{head.map(cell)}</dl>
+      {more && <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-canvas-mid pt-3 sm:grid-cols-4">{rest.map(cell)}</dl>}
+      <button
+        type="button"
+        onClick={() => setMore((v) => !v)}
+        className="mt-2 min-h-8 rounded-lg px-2 text-[12px] text-mute transition-colors hover:bg-canvas-mid hover:text-ink"
+      >
+        {more ? "지표 접기" : "지표 더보기"}
+      </button>
+    </section>
   );
 }
 
@@ -874,28 +926,6 @@ function deferralTitle(d: ActiveDeferral): string {
   return [`${head}${d.skill ? ` — /${d.skill}` : ""}`, d.why, d.plan ? `그때: ${d.plan}` : ""]
     .filter(Boolean)
     .join("\n");
-}
-
-function DeferralNote({ d, ticker }: { d: ActiveDeferral; ticker: string }) {
-  return (
-    <div className="mb-2 rounded-xl bg-canvas-soft px-3 py-2">
-      <div className="mb-1 flex flex-wrap items-center gap-1.5">
-        <span className={`eyebrow text-[9px] ${d.due ? "text-twilight" : "text-warn"}`}>
-          {d.due ? "실행 시점 도래" : "실행 보류"}
-        </span>
-        {d.skill && (
-          <span className="font-mono text-[12px] leading-none text-ink">
-            /{d.skill} {ticker}
-          </span>
-        )}
-        <span className="text-[10px] text-mute">
-          {d.due ? `${d.runAfter}부터 실행 가능` : `${d.runAfter}부터`} · {d.date} 기록
-        </span>
-      </div>
-      {d.why && <p className="text-[11px] leading-snug text-body">{d.why}</p>}
-      {d.plan && <p className="mt-0.5 text-[10px] leading-snug text-mute">그때: {d.plan}</p>}
-    </div>
-  );
 }
 
 // ── 논제 한 건(= 보고서 한 건의 결론) ────────────────────────────────────
@@ -926,34 +956,37 @@ function ThesisBlock({
   const ladderNoun = c.call === "keep" ? "증액 래더" : "진입 래더";
   const st = STATUS_STYLE[c.status] ?? STATUS_STYLE.unknown;
   const cl = CALL_LABEL[c.call] ?? CALL_LABEL.hold;
+  // 과거 주가 차트는 '그 가격에 올 법한가'의 근거다 — 판단 자체가 아니라 접어 둔다(2026-12-02 UX 정리).
+  const [showChart, setShowChart] = useState(false);
 
 
   return (
     <div className="min-w-0">
       {/* 출처 한 줄 — 어느 보고서가 낸 결론인지. 칩 구성은 모든 논제가 동일하다. */}
-      <div className="flex items-center gap-1.5 flex-wrap mb-1.5">
-        <span className={`rounded-full px-1.5 py-px text-[9px] font-medium ${cl.color}`}>{cl.label}</span>
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${cl.color}`}>{cl.label}</span>
         {c.report ? (
           <button
             onClick={() => onOpenReport(c.report as string)}
-            className="font-mono text-[10px] text-mute hover:text-ink underline underline-offset-2 transition-colors truncate max-w-[180px]"
-            title={c.report}
+            className="max-w-[200px] truncate text-[12px] text-body underline underline-offset-2 transition-colors hover:text-ink"
+            title={`${c.report} — 눌러서 보고서 보기`}
           >
-            {c.skill}
+            {c.skill} 보고서
           </button>
         ) : (
-          <span className="font-mono text-[10px] text-mute truncate max-w-[180px]">{c.skill}</span>
+          <span className="max-w-[200px] truncate text-[12px] text-mute">{c.skill}</span>
         )}
-        <span className="font-mono text-[10px] text-mute/70">{c.date}</span>
+        <span className="font-mono text-[11px] text-mute">{c.date}</span>
         <span
-          className={`inline-flex items-center gap-1 rounded-full px-1.5 py-px text-[9px] font-medium ${st.color}`}
+          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${st.color}`}
+          title="이 판단의 채점 상태"
         >
-          <span className={`inline-block w-1 h-1 rounded-full ${st.dot}`} />
+          <span className={`inline-block h-1.5 w-1.5 rounded-full ${st.dot}`} />
           {st.label}
         </span>
         {refresh && (
           <span
-            className="rounded-full bg-twilight/20 px-1.5 py-px text-[9px] font-medium text-twilight"
+            className="rounded-full bg-twilight/20 px-2 py-0.5 text-[11px] font-medium text-twilight"
             title={refresh.reasons.join("\n")}
           >
             갱신 필요
@@ -963,8 +996,8 @@ function ThesisBlock({
 
       {/* 회피 콜은 래더·건강도가 없어 "왜 뺐나"가 비어 보인다 — 기록된 사유를 그대로 보인다(TASK-192). */}
       {c.call === "avoid" && c.reason && (
-        <p className="mb-2 rounded-md border border-hairline px-2.5 py-1.5 text-[11px] leading-snug text-body">
-          <span className="eyebrow mr-1.5 text-[9px]">회피 사유</span>
+        <p className="mb-2 rounded-xl bg-canvas-soft px-3 py-2 text-[12.5px] leading-relaxed text-body">
+          <span className="mr-1.5 text-[12px] font-bold text-ink">회피 사유</span>
           {c.reason}
         </p>
       )}
@@ -983,17 +1016,29 @@ function ThesisBlock({
 
       {/* 래더가 '어느 가격에 얼마씩'이라면, 이 그림은 '그 가격에 올 법한가'를 답한다
           (TASK-136). 과거 낙폭 분포를 그림으로 보여준다. */}
-      <PriceHistoryChart
-        ticker={c.ticker}
-        tranches={tranches}
-        priceNow={c.priceNow}
-        noChaseAbove={c.target?.noChaseAbove ?? null}
-      />
+      {hasLadder && (
+        <button
+          type="button"
+          onClick={() => setShowChart((v) => !v)}
+          aria-expanded={showChart}
+          className="mt-2 min-h-8 rounded-lg px-2 text-[12px] text-mute transition-colors hover:bg-canvas-soft hover:text-ink"
+        >
+          {showChart ? "주가 차트 접기" : "주가 차트 보기 — 이 가격에 올 법한가"}
+        </button>
+      )}
+      {showChart && (
+        <PriceHistoryChart
+          ticker={c.ticker}
+          tranches={tranches}
+          priceNow={c.priceNow}
+          noChaseAbove={c.target?.noChaseAbove ?? null}
+        />
+      )}
 
       {/* 래더가 없는 논제는 그림이 밴드 눈금 두 개뿐이라 "왜 비었나"를 말해줘야 한다.
           밴드 양끝 두 숫자는 실행할 수 없다(CLAUDE.md '진입 밴드는 래더로 쓴다'). */}
       {ladderExpected && !hasLadder && (
-        <p className="mt-1.5 text-[10px] leading-snug text-mute" title={TRANCHE_HOWTO}>
+        <p className="mt-1.5 text-[12px] leading-relaxed text-mute" title={TRANCHE_HOWTO}>
           {ladderNoun} <span className="text-warn">□ 미산출</span> —{" "}
           {c.call === "keep"
             ? "보유 중이어도 추가 매수 구간이 없으면 주가가 내려왔을 때 얼마에 얼마나 살지 정할 수 없다."

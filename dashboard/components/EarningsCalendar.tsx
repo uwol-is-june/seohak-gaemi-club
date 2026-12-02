@@ -218,25 +218,25 @@ export function EarningsCalendar({
                     {/* 콜 축에서는 '무슨 판단이 걸린 종목인지'가 실적 점검의 맥락이다. */}
                     {cl && (
                       <span
-                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${cl.color}`}
+                        className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${cl.color}`}
                       >
                         {cl.label}
                       </span>
                     )}
                     {axis === "calls" && heldTickers.has(key) && (
-                      <span className="shrink-0 rounded-full border border-hairline px-1.5 py-0.5 text-[10px] text-mute">
+                      <span className="shrink-0 rounded-full border border-hairline px-1.5 py-0.5 text-[11px] text-mute">
                         보유
                       </span>
                     )}
                     {/* 발표가 끝난 종목은 "지금 할 일"이라 라벨을 붙여 임박(D-)과 구분한다.
                         이미 실적 보고서를 쓴 건은 할 일이 없으므로 조용한 '점검 완료'로 바꾼다. */}
                     {day.reviewDue && (
-                      <span className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium text-sunset-soft bg-sunset/10">
+                      <span className="shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-medium text-sunset-soft bg-sunset/10">
                         점검 대기
                       </span>
                     )}
                     {day.reviewed && (
-                      <span className="shrink-0 rounded-full border border-hairline px-1.5 py-0.5 text-[10px] text-mute">
+                      <span className="shrink-0 rounded-full border border-hairline px-1.5 py-0.5 text-[11px] text-mute">
                         점검 완료
                       </span>
                     )}
@@ -245,7 +245,7 @@ export function EarningsCalendar({
                   <div className="mt-0.5 flex items-center gap-2 text-[11px]">
                     <span className="font-mono text-mute">{day.shownDate ?? "—"}</span>
                     {day.shownEstimate && (
-                      <span className="rounded-full px-1.5 py-0.5 text-[10px] text-mute bg-canvas-soft">
+                      <span className="rounded-full px-1.5 py-0.5 text-[11px] text-mute bg-canvas-soft">
                         추정
                       </span>
                     )}
