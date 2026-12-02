@@ -227,3 +227,26 @@ def test_rule_alert_needs_cache_and_dedupes_across_skills():
     assert w.rule_alerts("XYZ", [rcall([hc])], None) == ([], [])
     alerts, _ = w.rule_alerts("XYZ", [rcall([hc]), rcall([hc])], RFUND)
     assert len(alerts) == 1
+
+
+# ── 재실행 조건 · 확인 목록 (TASK-198 후속) ──────────────────────────────
+
+def test_stale_when_ledger_or_acks_newer_than_snapshot():
+    import json as _json
+    import os
+    import tempfile
+    from pathlib import Path as _P
+    orig = (w.ALERTS, w.ACKS, w.LEDGER)
+    with tempfile.TemporaryDirectory() as d:
+        w.ALERTS, w.ACKS, w.LEDGER = _P(d) / "alerts.json", _P(d) / "acks.json", _P(d) / "calls.jsonl"
+        try:
+            w.LEDGER.write_text("", encoding="utf-8")
+            os.utime(w.LEDGER, (1_000_000_000, 1_000_000_000))  # 2001 — 스냅샷보다 옛날
+            w.ALERTS.write_text(_json.dumps({"generatedAt": "2026-12-02T01:00:00+00:00"}), encoding="utf-8")
+            assert w.stale(10_000_000) is False
+            os.utime(w.LEDGER, None)  # 지금 = 스냅샷 뒤에 콜이 기록됨
+            assert w.stale(10_000_000) is True
+            w.ACKS.write_text(_json.dumps(["X:move-1d:2026-12-01", 3]), encoding="utf-8")
+            assert w.read_acks() == {"X:move-1d:2026-12-01"}
+        finally:
+            w.ALERTS, w.ACKS, w.LEDGER = orig

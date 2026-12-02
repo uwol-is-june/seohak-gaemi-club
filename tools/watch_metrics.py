@@ -65,6 +65,8 @@ for _stream in (sys.stdout, sys.stderr):
 REPO_ROOT = Path(__file__).resolve().parent.parent
 LIVE_DIR = REPO_ROOT / "data" / "_live"
 ALERTS = LIVE_DIR / "alerts.json"
+ACKS = LIVE_DIR / "alert-acks.json"  # 대시보드 '확인' (TASK-198 후속)
+LEDGER = REPO_ROOT / "data" / "calls.jsonl"
 CIK_CACHE = REPO_ROOT / "data" / "sec-cik-map.json"
 
 KST = timezone(timedelta(hours=9))
@@ -498,12 +500,29 @@ def write_snapshot(snap: dict) -> None:
 
 
 def stale(hours: float) -> bool:
+    """다시 돌 때인가 — ① 스냅샷이 hours 보다 오래됐거나 ② 그 뒤 판단 기록부·확인 목록이 바뀌었을 때.
+    ②가 없으면 스킬을 돌려 콜을 남겨도 다음 주기(최대 12시간)까지 경보가 남았다(2026-12-02 AOS·VRT)."""
     snap = read_snapshot()
     try:
         at = datetime.fromisoformat((snap or {})["generatedAt"])
     except (KeyError, TypeError, ValueError):
         return True
+    for f in (LEDGER, ACKS):
+        try:
+            if datetime.fromtimestamp(f.stat().st_mtime, timezone.utc) > at:
+                return True
+        except OSError:
+            pass
     return (datetime.now(timezone.utc) - at).total_seconds() / 3600 >= hours
+
+
+def read_acks() -> set[str]:
+    """대시보드 '확인'으로 지운 경보 id(data/_live/alert-acks.json · /api/alerts/ack 가 쓴다)."""
+    try:
+        v = json.loads(ACKS.read_text(encoding="utf-8"))
+        return {x for x in v if isinstance(x, str)} if isinstance(v, list) else set()
+    except (OSError, ValueError):
+        return set()
 
 
 # ── 실행 ────────────────────────────────────────────────────────────────
@@ -542,7 +561,9 @@ def run(today: date | None = None, refresh_fund: bool = True) -> dict:
         else:
             errors.append(f"{t}: 시세 조회 실패")
 
-    alerts = [a for a in alerts if not acknowledged(a, targets[a["ticker"]]["lastCallDate"])]
+    acks = read_acks()
+    alerts = [a for a in alerts
+              if a["id"] not in acks and not acknowledged(a, targets[a["ticker"]]["lastCallDate"])]
     now_iso = datetime.now(timezone.utc).isoformat(timespec="seconds")
     return {
         "generatedAt": now_iso,

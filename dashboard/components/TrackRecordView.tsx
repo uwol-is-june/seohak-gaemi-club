@@ -129,6 +129,24 @@ export function TrackRecordView({ refreshKey = 0 }: { refreshKey?: number } = {}
     load();
   }, [load, refreshKey]);
 
+  // 경보 '확인' — /news-pulse 처럼 콜을 남기지 않는 스킬을 돌린 뒤 누른다(2026-12-02).
+  // 저장 후 다시 불러와 서버가 거른 목록을 그대로 쓴다(화면만 지우면 새로고침 때 되살아난다).
+  const ackAlert = useCallback(
+    async (id: string) => {
+      try {
+        const r = await fetch("/api/alerts/ack", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ id }),
+        });
+        if (r.ok) load();
+      } catch {
+        // 실패하면 경보가 그대로 남는다 — 다음에 다시 누르면 된다
+      }
+    },
+    [load]
+  );
+
   // localStorage 캐시 복원은 마운트 후에만 — 렌더 중 복원하면 서버 HTML과 어긋나
   // 하이드레이션이 깨진다(HoldingsBanner와 같은 규칙).
   useEffect(() => {
@@ -288,6 +306,7 @@ export function TrackRecordView({ refreshKey = 0 }: { refreshKey?: number } = {}
             alertMap={alertMap}
             deferrals={deferrals}
             snap={alertSnap}
+            onAck={ackAlert}
             onOpen={(t) => {
               setOpenTickers((prev) => new Set(prev).add(t));
               requestAnimationFrame(() =>
@@ -395,6 +414,7 @@ export function TrackRecordView({ refreshKey = 0 }: { refreshKey?: number } = {}
                   deferral={deferrals.get(g.ticker) ?? null}
                   alerts={alertMap.get(g.ticker) ?? []}
                   fundamentals={fundamentals[g.ticker] ?? null}
+                  onAck={ackAlert}
                   open={openTickers.has(g.ticker)}
                   onToggle={() => toggleTicker(g.ticker)}
                   onOpenReport={setModalPath}
@@ -422,6 +442,7 @@ function TickerCard({
   deferral,
   alerts,
   fundamentals,
+  onAck,
   open,
   onToggle,
   onOpenReport,
@@ -433,6 +454,7 @@ function TickerCard({
   deferral: ActiveDeferral | null;
   alerts: MetricAlert[];
   fundamentals: FundamentalsCache | null;
+  onAck: (id: string) => void;
   open: boolean;
   onToggle: () => void;
   onOpenReport: (path: string) => void;
@@ -717,6 +739,7 @@ function TickerCard({
             refresh={refresh}
             deferral={deferral}
             conflict={conflict}
+            onAck={onAck}
           />
           <LiveValuation f={fundamentals} price={priceNow} fairValue={lead?.target?.fairValue ?? null} />
 
@@ -756,6 +779,8 @@ function TickerCard({
 // 감시기가 언제 돌았는지가 보여야 "할 일 없음"을 믿을 수 있다 — 머리에 기준 종가·실행 시각을 적는다.
 type TodayItem = {
   key: string;
+  /** 경보면 그 id — '확인'으로 지울 수 있다. 갱신·보류는 스킬 실행(콜 기록)으로만 사라진다. */
+  ackId?: string;
   ticker: string;
   rank: number;
   tone: "danger" | "warn" | "info";
@@ -770,12 +795,14 @@ function TodayPanel({
   alertMap,
   deferrals,
   snap,
+  onAck,
   onOpen,
 }: {
   groups: ThesisGroup[];
   alertMap: Map<string, MetricAlert[]>;
   deferrals: Map<string, ActiveDeferral>;
   snap: AlertSnapshot | null;
+  onAck: (id: string) => void;
   onOpen: (ticker: string) => void;
 }) {
   const [all, setAll] = useState(false);
@@ -785,6 +812,7 @@ function TodayPanel({
     for (const a of alertMap.get(t) ?? []) {
       items.push({
         key: a.id,
+        ackId: a.id,
         ticker: t,
         rank: a.severity === "high" ? 0 : 3,
         tone: a.severity === "high" ? "danger" : "warn",
@@ -855,11 +883,17 @@ function TodayPanel({
                   {it.title}
                 </span>
               </div>
-              {it.command && <CopyCommand command={it.command} size="sm" className="shrink-0 self-start md:self-center" />}
+              <div className="flex shrink-0 items-center gap-1.5 self-start md:self-center">
+                {it.command && <CopyCommand command={it.command} size="sm" />}
+                {it.ackId && <AckButton onClick={() => onAck(it.ackId as string)} />}
+              </div>
             </li>
           ))}
         </ul>
       )}
+      <p className="mt-3 text-[11.5px] text-mute">
+        스킬을 돌려 판단이 기록되면 자동으로 사라집니다. 판단을 남기지 않는 스킬(/news-pulse)은 확인을 눌러 지우세요.
+      </p>
       {items.length > TODAY_SHOW && (
         <button
           type="button"
@@ -873,11 +907,28 @@ function TodayPanel({
   );
 }
 
+function AckButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      title="처리했으면 확인 — 이 경보를 목록에서 지우고 감시기도 다시 띄우지 않는다"
+      className="min-h-8 rounded-lg px-2.5 text-[12px] text-mute transition-colors hover:bg-canvas-mid hover:text-ink"
+    >
+      확인
+    </button>
+  );
+}
+
 // ── 지금 할 일 (2026-12-02 UX 정리) ───────────────────────────────────────
 // 경보·갱신 필요·실행 보류·논제 충돌이 각자 다른 모양의 배너로 흩어져 있었다. 사용자가 이 카드에서
 // 알고 싶은 건 "뭘 해야 하나" 하나다 — 한 목록으로 모으고, 항목마다 ①무슨 일 ②이유 한 줄 ③복사할 명령.
 type TodoItem = {
   key: string;
+  ackId?: string;
   tone: "danger" | "warn" | "info" | "neutral";
   label: string;
   title: string;
@@ -891,17 +942,20 @@ function TodoPanel({
   refresh,
   deferral,
   conflict,
+  onAck,
 }: {
   ticker: string;
   alerts: MetricAlert[];
   refresh: RefreshFlag[];
   deferral: ActiveDeferral | null;
   conflict: { reasons: string[] } | null;
+  onAck: (id: string) => void;
 }) {
   const items: TodoItem[] = [];
   for (const a of alerts) {
     items.push({
       key: a.id,
+      ackId: a.id,
       tone: a.severity === "high" ? "danger" : "warn",
       label: a.severity === "high" ? "긴급" : "주의",
       title: a.title,
@@ -954,7 +1008,10 @@ function TodoPanel({
               </div>
               {it.detail && <p className="text-[12.5px] leading-relaxed text-body">{it.detail}</p>}
             </div>
-            {it.command && <CopyCommand command={it.command} size="sm" className="shrink-0 self-start md:self-center" />}
+            <div className="flex shrink-0 items-center gap-1.5 self-start md:self-center">
+              {it.command && <CopyCommand command={it.command} size="sm" />}
+              {it.ackId && <AckButton onClick={() => onAck(it.ackId as string)} />}
+            </div>
           </li>
         ))}
       </ul>

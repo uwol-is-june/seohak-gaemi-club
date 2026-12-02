@@ -17,7 +17,7 @@ import {
   type RawCall,
   type TradeRow,
 } from "@/lib/calls";
-import { parseAlertSnapshot } from "@/lib/alerts";
+import { dropHandled, parseAcks, parseAlertSnapshot } from "@/lib/alerts";
 import { activeDeferrals, parseDeferrals } from "@/lib/deferrals";
 import { mapLimit } from "@/lib/map-limit";
 import { repoPath } from "@/lib/repo-root";
@@ -44,6 +44,14 @@ async function readLedger(): Promise<string | null> {
 }
 
 // 지표 감시 경보 스냅샷(tools/watch_metrics.py · TASK-198). .gitignore 대상이라 없을 수 있다 — 없으면 경보 없음.
+async function readAcks(): Promise<string | null> {
+  try {
+    return await readFile(repoPath("data", "_live", "alert-acks.json"), "utf-8");
+  } catch {
+    return null;
+  }
+}
+
 async function readAlerts(): Promise<string | null> {
   try {
     return await readFile(repoPath("data", "_live", "alerts.json"), "utf-8");
@@ -303,7 +311,9 @@ export async function GET() {
   const { sample, excluded } = scoringSample(scored, trades ? heldOnFromTrades(trades) : null);
   const agg = { ...aggregate(sample), sampleExclusions: excluded };
 
-  const alerts = parseAlertSnapshot(await readAlerts());
+  // 스냅샷은 감시기가 돈 시점 것이다 — 그 뒤 스킬을 돌려 콜이 기록됐거나 '확인'을 눌렀으면 지금 뺀다.
+  const snap = parseAlertSnapshot(await readAlerts());
+  const alerts = { ...snap, alerts: dropHandled(snap.alerts, scored, parseAcks(await readAcks())) };
   const fundamentals = await readFundamentals(new Set(scored.map((c) => c.ticker.toUpperCase())));
 
   return Response.json({ calls: scored, aggregate: agg, deferrals, alerts, fundamentals }, { headers: NO_STORE });

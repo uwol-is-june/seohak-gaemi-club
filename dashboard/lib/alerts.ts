@@ -56,6 +56,36 @@ export function parseAlertSnapshot(raw: string | null): AlertSnapshot {
   };
 }
 
+/**
+ * 이미 처리한 경보를 뺀다 — 감시기(12시간 주기)를 기다리지 않고 **화면을 읽는 시점에** 판정한다.
+ * ① 사건 날짜(since) 이후 그 종목에 콜이 기록됨 = 스킬을 돌려 판단을 갱신함(watch_metrics.acknowledged 와 같은 규칙)
+ * ② 사용자가 '확인'을 누름(acks — /news-pulse 처럼 콜을 남기지 않는 스킬용)
+ * (2026-12-02: AOS·VRT 를 스킬로 처리했는데 스냅샷이 그 전 것이라 '오늘 할 일'에 남아 있었다.)
+ */
+export function dropHandled(
+  alerts: MetricAlert[],
+  calls: { ticker: string; date: string }[],
+  acks: Set<string>
+): MetricAlert[] {
+  const lastCall = new Map<string, string>();
+  for (const c of calls) {
+    const t = c.ticker.toUpperCase();
+    if (c.date > (lastCall.get(t) ?? "")) lastCall.set(t, c.date);
+  }
+  return alerts.filter((a) => !acks.has(a.id) && !((lastCall.get(a.ticker.toUpperCase()) ?? "") >= a.since));
+}
+
+/** data/_live/alert-acks.json → 확인한 경보 id 집합. 깨졌거나 없으면 빈 집합. */
+export function parseAcks(raw: string | null): Set<string> {
+  if (!raw) return new Set();
+  try {
+    const v = JSON.parse(raw);
+    return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+
 /** 티커 → 경보 목록(high 먼저). */
 export function alertsByTicker(alerts: MetricAlert[]): Map<string, MetricAlert[]> {
   const m = new Map<string, MetricAlert[]>();
