@@ -1,6 +1,22 @@
 {
- "updatedAt": "2026-11-30",
+ "updatedAt": "2026-12-07",
  "weeks": [
+  {
+   "runDate": "2026-12-07",
+   "week": "12월 2주차",
+   "kind": "pick",
+   "repeat": false,
+   "pickedOn": "2026-12-07",
+   "ticker": "AOS",
+   "name": "A. O. Smith",
+   "sector": "Industrials",
+   "price": 66.97,
+   "target": 80.8,
+   "stop": 56.92,
+   "targetPct": 20.6,
+   "stopPct": -15.0,
+   "horizonMonths": 12
+  },
   {
    "runDate": "2026-11-30",
    "week": "12월 1주차",
