@@ -469,9 +469,38 @@ def _alert(ticker: str, trigger: str, severity: str, since: str, title: str, det
             "severity": severity, "since": since, "title": title, "detail": detail, "skill": skill}
 
 
-def acknowledged(a: dict, last_call_date: str) -> bool:
-    """사건 날짜 이후(당일 포함) 그 종목에 콜이 기록됐으면 사람이 이미 봤다."""
-    return bool(last_call_date) and last_call_date >= a["since"]
+def acknowledged(a: dict, last_call_date: str, last_news_date: str = "") -> bool:
+    """사건 날짜 이후(당일 포함) 그 종목에 콜이 기록됐으면 사람이 이미 봤다.
+
+    /news-pulse 는 판단이 아니라 콜을 남기지 않는다 — 그래서 '/news-pulse' 를 권한 경보는
+    사건 이후 날짜의 뉴스펄스 보고서({T}-news-YYYYMMDD.md)가 있으면 처리된 것으로 본다.
+    (2026-12-07: POWL 12-04 −7.8% 를 뉴스펄스로 처리했는데 '오늘 할 일'에 계속 남았다.)
+    대시보드 lib/alerts.ts dropHandled 와 같은 규칙이다.
+    """
+    if last_call_date and last_call_date >= a["since"]:
+        return True
+    return a.get("skill") == "/news-pulse" and bool(last_news_date) and last_news_date >= a["since"]
+
+
+_NEWS_RE = re.compile(r"^(?P<t>[A-Z0-9.\-]+)-news-(?P<d>\d{8})\.md$")
+
+
+def last_news_dates(tickers) -> dict[str, str]:
+    """티커 → 최신 뉴스펄스 보고서 날짜(YYYY-MM-DD). reports/{T}/{T}-news-YYYYMMDD.md 기준."""
+    out: dict[str, str] = {}
+    for t in tickers:
+        d = REPO_ROOT / "reports" / t
+        try:
+            names = [p.name for p in d.iterdir()]
+        except OSError:
+            continue
+        for n in names:
+            m = _NEWS_RE.match(n)
+            if m and m["t"].upper() == t.upper():
+                iso = f"{m['d'][:4]}-{m['d'][4:6]}-{m['d'][6:]}"
+                if iso > out.get(t, ""):
+                    out[t] = iso
+    return out
 
 
 SEV_ORDER = {"high": 0, "mid": 1}
@@ -562,8 +591,10 @@ def run(today: date | None = None, refresh_fund: bool = True) -> dict:
             errors.append(f"{t}: 시세 조회 실패")
 
     acks = read_acks()
+    news = last_news_dates(targets)
     alerts = [a for a in alerts
-              if a["id"] not in acks and not acknowledged(a, targets[a["ticker"]]["lastCallDate"])]
+              if a["id"] not in acks
+              and not acknowledged(a, targets[a["ticker"]]["lastCallDate"], news.get(a["ticker"], ""))]
     now_iso = datetime.now(timezone.utc).isoformat(timespec="seconds")
     return {
         "generatedAt": now_iso,

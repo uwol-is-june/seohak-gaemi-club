@@ -1,6 +1,6 @@
 // 보유 종목 일괄 점검 — "지금 들고 있는 종목 중 어느 스킬을 더 돌려야 하는가".
 //
-// 상단바 '보유 점검' 버튼이 쓴다. 새 판정 규칙을 만들지 않고 **이미 화면 곳곳에 흩어진
+// 트랙레코드 '오늘 할 일'이 쓴다(2026-12-07 상단바 '보유 점검' 모달 폐지 · 할 일로 통합). 새 판정 규칙을 만들지 않고 **이미 화면 곳곳에 흩어진
 // 판정을 보유 종목 축으로 모으기만** 한다 — 같은 조건을 두 곳에서 따로 계산하면 둘이 어긋난다.
 //   - 갱신 필요(분기 검토 경과 · 밴드 이탈 · 원장≠래더 · 외부 적정가 이탈) → thesis-groups detectRefresh
 //   - 재평가 필요(건강도 4 이하 2회 연속)                                 → thesis-groups lowHealthStreak
@@ -42,15 +42,6 @@ export interface TickerReview {
 export const EARNINGS_DUE_DAYS = 60;
 /** 다가오는 실적을 미리 알려 줄 창(일). */
 export const EARNINGS_SOON_DAYS = 7;
-
-/** 1회 실행 정상 토큰 범위 — CLAUDE.md '토큰 예산' 표. 돌리기 전에 비용이 보여야 한다. */
-export const SKILL_COST: Record<string, string> = {
-  "thesis-tracker": "1~3M",
-  "earnings-team": "1~3M",
-  "news-pulse": "1~3M",
-  "investment-checklist": "2~5M",
-  "investment-team": "5~10M",
-};
 
 const RANK: Record<ReviewSeverity, number> = { danger: 0, warn: 1, info: 2 };
 

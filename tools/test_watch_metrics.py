@@ -250,3 +250,13 @@ def test_stale_when_ledger_or_acks_newer_than_snapshot():
             assert w.read_acks() == {"X:move-1d:2026-12-01"}
         finally:
             w.ALERTS, w.ACKS, w.LEDGER = orig
+
+
+def test_news_pulse_report_acknowledges_only_news_pulse_alerts():
+    """2026-12-07 POWL — 뉴스펄스는 콜을 남기지 않으므로 보고서 날짜로 처리 여부를 본다."""
+    move = {"since": "2026-12-04", "skill": "/news-pulse"}
+    filing = {"since": "2026-12-04", "skill": "/earnings-team"}
+    assert w.acknowledged(move, "2026-11-18", "2026-12-07")
+    assert not w.acknowledged(move, "2026-11-18", "2026-12-02")
+    assert not w.acknowledged(filing, "2026-11-18", "2026-12-07")
+    assert w.last_news_dates(["POWL"]).get("POWL", "") >= "2026-12-07"

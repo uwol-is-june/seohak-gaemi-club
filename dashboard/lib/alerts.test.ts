@@ -1,7 +1,7 @@
 // 지표 감시 경보 스냅샷 파서 테스트 (TASK-198).  실행: node dashboard/lib/alerts.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { alertsByTicker, alertTitle, dropHandled, parseAcks, parseAlertSnapshot, topSeverity, type MetricAlert } from "./alerts.ts";
+import { alertsByTicker, alertTitle, dropHandled, latestNewsDate, parseAcks, parseAlertSnapshot, topSeverity, type MetricAlert } from "./alerts.ts";
 
 const A = (over: Partial<MetricAlert>): MetricAlert => ({
   id: "X:move-1d:2026-12-01",
@@ -60,4 +60,20 @@ test("처리한 경보 제외 — 사건 이후 콜 기록 · 확인 누름", ()
 test("툴팁에 스킬이 있으면 화살표로", () => {
   assert.match(alertTitle([A({})]), /당일 \+10\.9% → \/news-pulse/);
   assert.doesNotMatch(alertTitle([A({ skill: "" })]), /→/);
+});
+
+test("뉴스펄스 보고서가 사건 이후면 /news-pulse 경보만 처리됨 (2026-12-07 POWL)", () => {
+  const list = [
+    A({ id: "POWL:move-1d:2026-12-04", ticker: "POWL", since: "2026-12-04" }),
+    A({ id: "POWL:8-K:x", ticker: "POWL", since: "2026-12-04", trigger: "8-K", skill: "/earnings-team" }),
+    A({ id: "VRT:move-1d:2026-12-04", ticker: "VRT", since: "2026-12-04" }),
+  ];
+  const news = new Map([["POWL", "2026-12-07"], ["VRT", "2026-12-02"]]);
+  const left = dropHandled(list, [], new Set(), news);
+  assert.deepEqual(left.map((a) => a.id), ["POWL:8-K:x", "VRT:move-1d:2026-12-04"]);
+  assert.equal(
+    latestNewsDate("POWL", ["POWL-news-20261202.md", "POWL-news-20261207.md", "POWL-thesis.md", "AXP-news-20261230.md"]),
+    "2026-12-07"
+  );
+  assert.equal(latestNewsDate("POWL", ["FinalReport.md"]), "");
 });

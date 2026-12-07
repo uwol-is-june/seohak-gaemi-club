@@ -20,7 +20,6 @@ import { BottleneckSignalsView } from "./BottleneckSignalsView";
 import { LabView } from "./lab/LabView";
 import { LAB_REPORT_FOLDER } from "@/lib/lab";
 import { ResearchLaunchModal } from "./ResearchLaunchModal";
-import { HoldingsReviewModal } from "./HoldingsReviewModal";
 import { PortfolioReviewPanel } from "./PortfolioReviewPanel";
 import { CollapsibleReportCard } from "./CollapsibleReportCard";
 import { groupTheses } from "@/lib/thesis-groups";
@@ -28,7 +27,7 @@ import { isBottleneckCompany } from "@/lib/bottleneck";
 
 import {
   ROOT_NON_SECTOR, DOMAIN_TAB_PREFIX, DOMAIN_TABS, INSPECT_FLOW_IDS, INSPECT_EXTRA_IDS,
-  TAB_HEADERS, TAB_SUBTITLES, navViewOfTab, ResearchLaunchButton, RefreshButton, HoldingsReviewButton,
+  TAB_HEADERS, TAB_SUBTITLES, navViewOfTab, ResearchLaunchButton, RefreshButton,
   type DomainPick, type NavView, type NavItem, type NavEntry,
 } from "./home/nav-config";
 
@@ -67,8 +66,6 @@ export function HomeView({
   // 열었는지 함께 들고 있는다 — 분야 탭이면 종목 발굴, 실적 점검 탭이면 실적 점검.
   // steps = 보여줄 단계(없으면 전부), input = 단계 모달 입력칸 프리필(종목 줄에서 열 때 티커).
   const [launchTarget, setLaunchTarget] = useState<LaunchTarget | null>(null);
-  // 상단바 '보유 점검' 모달 — 보유 종목 전체에서 추가로 돌릴 스킬을 모은다.
-  const [reviewOpen, setReviewOpen] = useState(false);
   const [flowTab, setFlowTab] = useState<string>("portfolio-overview");
   // 사이드바가 지금 그리는 화면(TASK-96). 열려 있는 탭(flowTab)과 별개의 UI 상태다 —
   // 서브메뉴 안에서 '뒤로'를 눌러도 보고 있던 탭은 그대로 남아야 하기 때문이다.
@@ -623,7 +620,6 @@ export function HomeView({
           <span className="text-ink tracking-[-0.02em]">서학개미클럽</span>
           <div className="flex items-center gap-2">
             {/* 데스크톱 상단바의 도구 아이콘과 동일 — 모바일엔 그 상단바가 없어 여기 둔다. */}
-            <HoldingsReviewButton onClick={() => setReviewOpen(true)} compact />
             <RefreshButton onClick={refresh} busy={reloading} loadedAt={loadedAt} compact />
             {launchable && <ResearchLaunchButton onClick={() => setLaunchTarget(launchable)} />}
             <button onClick={logout} className="rounded-full border border-hairline px-3 py-1 text-xs text-body active:scale-95">로그아웃</button>
@@ -679,7 +675,6 @@ export function HomeView({
             )}
           </div>
           <div className="flex items-center gap-2">
-            <HoldingsReviewButton onClick={() => setReviewOpen(true)} />
             <RefreshButton onClick={refresh} busy={reloading} loadedAt={loadedAt} />
             {launchable && <ResearchLaunchButton onClick={() => setLaunchTarget(launchable)} />}
           </div>
@@ -998,7 +993,6 @@ export function HomeView({
 
       {/* 상단바 도구 아이콘 → 그 탭의 플로우 실행. 단계를 고르면 이 모달은 닫고
           ProcessStepModal(onLaunchStep)로 넘긴다 — 모달 두 겹이 쌓이지 않게. */}
-      {reviewOpen && <HoldingsReviewModal files={files} onClose={() => setReviewOpen(false)} />}
       {launchTarget && (
         <ResearchLaunchModal
           flowId={launchTarget.flowId}

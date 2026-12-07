@@ -17,7 +17,7 @@ import {
   type RawCall,
   type TradeRow,
 } from "@/lib/calls";
-import { dropHandled, parseAcks, parseAlertSnapshot } from "@/lib/alerts";
+import { dropHandled, latestNewsDate, parseAcks, parseAlertSnapshot } from "@/lib/alerts";
 import { activeDeferrals, parseDeferrals } from "@/lib/deferrals";
 import { mapLimit } from "@/lib/map-limit";
 import { repoPath } from "@/lib/repo-root";
@@ -58,6 +58,22 @@ async function readAlerts(): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+// 경보가 걸린 티커의 최신 뉴스펄스 보고서 날짜 — 뉴스펄스는 콜을 남기지 않아 보고서 파일로 처리 여부를 본다.
+async function readNewsDates(tickers: Set<string>): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  await Promise.all(
+    Array.from(tickers).map(async (t) => {
+      try {
+        const d = latestNewsDate(t, await readdir(repoPath("reports", t)));
+        if (d) out.set(t, d);
+      } catch {
+        // 폴더 없음 — 뉴스펄스 미실행
+      }
+    })
+  );
+  return out;
 }
 
 // 실적 지표 캐시(tools/refresh_fundamentals.py · TASK-199) — 실시간 밸류에이션의 분모. 티커 → 캐시 JSON.
@@ -313,7 +329,8 @@ export async function GET() {
 
   // 스냅샷은 감시기가 돈 시점 것이다 — 그 뒤 스킬을 돌려 콜이 기록됐거나 '확인'을 눌렀으면 지금 뺀다.
   const snap = parseAlertSnapshot(await readAlerts());
-  const alerts = { ...snap, alerts: dropHandled(snap.alerts, scored, parseAcks(await readAcks())) };
+  const newsDates = await readNewsDates(new Set(snap.alerts.map((a) => a.ticker.toUpperCase())));
+  const alerts = { ...snap, alerts: dropHandled(snap.alerts, scored, parseAcks(await readAcks()), newsDates) };
   const fundamentals = await readFundamentals(new Set(scored.map((c) => c.ticker.toUpperCase())));
 
   return Response.json({ calls: scored, aggregate: agg, deferrals, alerts, fundamentals }, { headers: NO_STORE });

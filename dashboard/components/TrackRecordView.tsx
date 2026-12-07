@@ -14,6 +14,9 @@ import { CopyCommand, Delta, StatusChip } from "./primitives";
 import type { ActiveDeferral } from "@/lib/deferrals";
 import { fmtCap, liveMetrics, PE_ZONE_LABEL, type FundamentalsCache } from "@/lib/live-metrics";
 import { alertsByTicker, alertTitle, topSeverity, type AlertSnapshot, type MetricAlert } from "@/lib/alerts";
+import { reviewHoldings, type TickerReview } from "@/lib/holdings-review";
+import type { EarningsInfo } from "@/lib/earnings-day";
+import type { ReportFile } from "@/lib/reports-store";
 import { LadderChart } from "./LadderChart";
 import { PriceHistoryChart } from "./track-record/PriceHistoryChart";
 import { ReportModal } from "./ReportModal";
@@ -192,6 +195,40 @@ export function TrackRecordView({ refreshKey = 0 }: { refreshKey?: number } = {}
   const groups = useMemo(() => groupTheses(calls ?? []), [calls]);
 
   const holdingsReady = holdings != null && holdings.length > 0;
+
+  // '오늘 할 일'의 점검 항목 — 옛 상단바 '보유 점검' 모달의 판정(lib/holdings-review)을 그대로 쓴다
+  // (2026-12-07 모달 폐지 · 할 일 한 곳으로). 보고서 목록은 실적 점검·논제 파일 유무 판정용,
+  // 실적일은 보유 종목만 외부 조회한다. 실패하면 해당 규칙만 빠진다.
+  const [reportFiles, setReportFiles] = useState<ReportFile[]>([]);
+  const [earnings, setEarnings] = useState<Record<string, EarningsInfo>>({});
+  useEffect(() => {
+    fetch("/api/reports", { cache: "no-store" })
+      .then(readJsonSafe)
+      .then((d) => setReportFiles(Array.isArray(d?.files) ? d.files : []))
+      .catch(() => {});
+  }, [refreshKey]);
+  const heldKey = useMemo(() => Array.from(heldTickers).sort().join(","), [heldTickers]);
+  useEffect(() => {
+    if (!heldKey) return;
+    fetch(`/api/earnings-calendar?tickers=${encodeURIComponent(heldKey)}`)
+      .then(readJsonSafe)
+      .then((e) => {
+        const m: Record<string, EarningsInfo> = {};
+        for (const x of (Array.isArray(e?.earnings) ? e.earnings : []) as EarningsInfo[]) {
+          if (x && typeof x.ticker === "string") m[x.ticker.toUpperCase()] = x;
+        }
+        setEarnings(m);
+      })
+      .catch(() => {});
+  }, [heldKey, refreshKey]);
+  const reviews = useMemo<TickerReview[] | null>(
+    () =>
+      holdingsReady
+        ? reviewHoldings({ heldTickers: Array.from(heldTickers), groups, files: reportFiles, earnings, healthOf: (c) => callHealth(c) })
+        : null,
+    [holdingsReady, heldTickers, groups, reportFiles, earnings]
+  );
+
   // 표시 순서: **보유 종목이 항상 위**. 그 다음은 groupTheses 의 순서를 그대로 둔다
   // (살아있는 논제 우선 → 최근 갱신순 → 티커). 실제로 돈이 들어가 있는 종목이 스크롤
   // 아래에 묻히면, 훑어야 할 것과 지켜봐야 할 것의 우선순위가 뒤집힌다.
@@ -303,6 +340,7 @@ export function TrackRecordView({ refreshKey = 0 }: { refreshKey?: number } = {}
               않아도 전 종목의 할 일(경보·갱신·실행 시점)이 맨 위에 모인다. 종목명을 누르면 그 카드가 열린다. */}
           <TodayPanel
             groups={groups.filter((g) => !holdingsReady || axisOf(g) !== "excluded")}
+            reviews={reviews}
             alertMap={alertMap}
             deferrals={deferrals}
             snap={alertSnap}
@@ -774,8 +812,10 @@ function TickerCard({
 }
 
 // ── 오늘 할 일 — 전 종목 (2026-12-02 UX 정리) ──────────────────────────────
-// 경보(TASK-198)·실행 시점이 된 보류·갱신 필요를 종목 구분 없이 한 목록으로. 우선순위:
-// 긴급 경보 → 실행 시점 도래 → 갱신 필요 → 주의 경보. 아직 날짜가 안 된 보류는 할 일이 아니라 뺀다.
+// 경보(TASK-198)·실행 시점이 된 보류·점검 항목을 종목 구분 없이 한 목록으로. 우선순위:
+// 긴급 경보 → 필수 점검 → 실행 시점 도래 → 권장 점검 → 주의 경보 → 예정. 아직 날짜가 안 된 보류는 뺀다.
+// 점검 항목(2026-12-07)은 옛 '보유 점검' 모달의 판정(lib/holdings-review) — 갱신 필요 외에
+// 재평가 필요·실적 후 미점검·논제 충돌·보유 중 keep 없음/논제 없음까지. 보유 목록을 못 받으면 갱신 필요만.
 // 감시기가 언제 돌았는지가 보여야 "할 일 없음"을 믿을 수 있다 — 머리에 기준 종가·실행 시각을 적는다.
 type TodayItem = {
   key: string;
@@ -790,8 +830,15 @@ type TodayItem = {
 };
 const TODAY_SHOW = 6;
 
+const REVIEW_ROW = {
+  danger: { rank: 0.5, tone: "danger", label: "필수" },
+  warn: { rank: 2, tone: "info", label: "점검" },
+  info: { rank: 4, tone: "info", label: "예정" },
+} as const;
+
 function TodayPanel({
   groups,
+  reviews,
   alertMap,
   deferrals,
   snap,
@@ -799,6 +846,8 @@ function TodayPanel({
   onOpen,
 }: {
   groups: ThesisGroup[];
+  /** 점검 판정. null 이면 보유 목록이 아직 없다 — 논제 묶음의 갱신 필요만 쓴다. */
+  reviews: TickerReview[] | null;
   alertMap: Map<string, MetricAlert[]>;
   deferrals: Map<string, ActiveDeferral>;
   snap: AlertSnapshot | null;
@@ -833,15 +882,32 @@ function TodayPanel({
         command: d.skill ? `/${d.skill} ${t}` : undefined,
       });
     }
-    for (const f of g.refresh) {
+    if (!reviews) {
+      for (const f of g.refresh) {
+        items.push({
+          key: `${t}:refresh:${f.skill}`,
+          ticker: t,
+          rank: 2,
+          tone: "info",
+          label: "점검",
+          title: f.reasons[0] ?? `${f.skill} 다시 실행`,
+          command: `/${f.skill} ${t}`,
+        });
+      }
+    }
+  }
+  // 점검 판정은 논제가 없는 보유 종목도 포함하므로 groups 루프 밖에서 넣는다.
+  for (const r of reviews ?? []) {
+    for (const it of r.items) {
+      const row = REVIEW_ROW[it.severity];
       items.push({
-        key: `${t}:refresh:${f.skill}`,
-        ticker: t,
-        rank: 2,
-        tone: "info",
-        label: "갱신",
-        title: f.reasons[0] ?? `${f.skill} 다시 실행`,
-        command: `/${f.skill} ${t}`,
+        key: `${r.ticker}:review:${it.skill}`,
+        ticker: r.ticker,
+        rank: row.rank,
+        tone: row.tone,
+        label: row.label,
+        title: it.reasons.join(" · "),
+        command: it.severity === "info" ? undefined : it.command,
       });
     }
   }
@@ -892,7 +958,7 @@ function TodayPanel({
         </ul>
       )}
       <p className="mt-3 text-[11.5px] text-mute">
-        스킬을 돌려 판단이 기록되면 자동으로 사라집니다. 판단을 남기지 않는 스킬(/news-pulse)은 확인을 눌러 지우세요.
+        스킬을 돌려 판단이 기록되면 자동으로 사라집니다. /news-pulse 경보는 뉴스펄스 보고서가 저장되면 사라집니다.
       </p>
       {items.length > TODAY_SHOW && (
         <button
